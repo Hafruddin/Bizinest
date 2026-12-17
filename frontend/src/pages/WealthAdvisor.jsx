@@ -972,19 +972,19 @@ const WealthAdvisor = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
                   <p className="text-[12px] text-ink-secondary">Total invested</p>
-                  <p className="text-[22px] font-medium font-mono text-ink tabular-nums">
+                  <p className="text-[20px] xl:text-[22px] font-medium font-mono text-ink tabular-nums whitespace-nowrap">
                     ₹{sipResults.totalInvested.toLocaleString('en-IN')}
                   </p>
                 </div>
                 <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
                   <p className="text-[12px] text-ink-secondary">Estimated gains</p>
-                  <p className="text-[22px] font-medium font-mono text-positive tabular-nums">
+                  <p className="text-[20px] xl:text-[22px] font-medium font-mono text-positive tabular-nums whitespace-nowrap">
                     +₹{sipResults.estimatedGains.toLocaleString('en-IN')}
                   </p>
                 </div>
                 <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
                   <p className="text-[12px] text-ink-secondary">Projected corpus</p>
-                  <p className="text-[22px] font-medium font-mono text-accent tabular-nums">
+                  <p className="text-[20px] xl:text-[22px] font-medium font-mono text-accent tabular-nums whitespace-nowrap">
                     ₹{sipResults.corpusValue.toLocaleString('en-IN')}
                   </p>
                 </div>

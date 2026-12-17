@@ -77,7 +77,7 @@
   }
 
   /* Native <dialog> top-layer scroll containment per Modern Web Guidance */
-  dialog:modal {
+  :where(dialog:modal) {
     overscroll-behavior: contain;
     margin: auto;
     max-height: calc(100dvh - 32px);
