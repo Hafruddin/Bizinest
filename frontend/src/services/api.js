@@ -303,9 +303,91 @@ export const handleMockResponse = (config) => {
     return { data: { status: 'success', data: demoData.adminHealth } };
   }
 
-  // 10. Default business profile
-  if (url.includes('/users/me') || url.includes('/business')) {
-    return { data: { status: 'success', data: demoData.defaultBusiness } };
+  // 10. Auth & Business Profile
+  if (url.includes('/auth/sync') || url.includes('/auth/profile') || url.includes('/users/me') || url.includes('/business')) {
+    return {
+      data: {
+        status: 'success',
+        data: {
+          firstName: 'Rajesh',
+          lastName: 'Kumar',
+          role: 'Business Owner',
+          email: 'billing@apexdynamics.in',
+          businessId: demoData.defaultBusiness,
+        },
+      },
+    };
+  }
+
+  // 11. Wealth & Treasury
+  if (url.includes('/wealth/live-market')) {
+    return {
+      data: {
+        status: 'success',
+        data: {
+          nifty50: { value: 24350.2, change: '+124.50', changePercent: '+0.51%' },
+          sensex: { value: 79820.15, change: '+380.10', changePercent: '+0.48%' },
+          usdInr: { exchangeRate: 84.65 },
+        },
+      },
+    };
+  }
+  if (url.includes('/wealth/funds')) {
+    return { data: { status: 'success', data: [] } };
+  }
+  if (url.includes('/wealth/portfolio')) {
+    return {
+      data: {
+        status: 'success',
+        data: {
+          totalInvested: 5000,
+          currentValue: 5000,
+          totalGainLoss: 0,
+          gainPercent: 0,
+          xirr: 14.2,
+          healthScore: 78,
+          healthWarning:
+            '100% of current holdings are concentrated in Flexi Cap equity. Consider adding a liquid reserve or index allocation.',
+          holdings: [
+            {
+              _id: 'h_1',
+              fundId: 'fund_3',
+              fundName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
+              category: 'Flexi Cap',
+              units: 60.75,
+              avgNav: 82.3,
+              investedAmount: 5000,
+              currentNav: 82.3,
+              currentValue: 5000,
+              gainLoss: 0,
+              gainPercentage: 0,
+            },
+          ],
+        },
+      },
+    };
+  }
+  if (url.includes('/wealth/ai-recommendations')) {
+    return { data: { status: 'success', data: null } };
+  }
+  if (url.includes('/wealth/transactions')) {
+    return {
+      data: {
+        status: 'success',
+        data: [
+          {
+            _id: 'tx_1',
+            fundName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
+            type: 'SIP',
+            amount: 5000,
+            nav: 82.3,
+            units: 60.75,
+            status: 'Completed',
+            createdAt: '2026-08-25T10:00:00.000Z',
+          },
+        ],
+      },
+    };
   }
 
   return { data: { status: 'success', data: [] } };

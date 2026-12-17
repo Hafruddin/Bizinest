@@ -1,21 +1,11 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../services/api';
-import {
-  ShieldCheck,
-  Server,
-  Activity,
-  Cpu,
-  Database,
-  Users,
-  Building,
-  CheckCircle,
-  Clock
-} from 'lucide-react';
+import * as demoData from '../services/demoData';
+import PageHeader from '../components/ui/PageHeader';
 
 const Admin = () => {
-  // Fetch overall statistics
-  const { data: healthRes, isLoading } = useQuery({
+  const { data: healthRes } = useQuery({
     queryKey: ['adminHealth'],
     queryFn: async () => {
       const res = await api.get('/admin/health');
@@ -23,107 +13,98 @@ const Admin = () => {
     },
     initialData: {
       status: 'success',
-      data: {
-        cpuUsage: 12.4,
-        memoryUsage: '142MB of 512MB',
-        dbConnectivity: 'Operational',
-        latency: '34ms',
-        activeBusinesses: 12,
-        activeUsers: 24,
-        apiCount: 1450,
-      }
-    }
+      data: demoData.adminHealth,
+    },
   });
 
-  const health = healthRes?.data;
+  const health = healthRes?.data || demoData.adminHealth;
 
-  const MetricCard = ({ title, value, statusText, icon: Icon }) => (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm flex items-center justify-between">
-      <div className="space-y-1.5">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{title}</span>
-        <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100">{value}</p>
-        <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-500">
-          <CheckCircle className="h-3 w-3" /> {statusText}
-        </span>
-      </div>
-      <div className="h-10 w-10 bg-blue-500/10 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
-        <Icon className="h-5 w-5" />
-      </div>
-    </div>
-  );
+  const metrics = [
+    { label: 'API latency', value: health.latency, note: 'Nominal response time' },
+    { label: 'CPU utilization', value: `${health.cpuUsage}%`, note: 'Low overhead' },
+    { label: 'Memory allocation', value: health.memoryUsage, note: 'Heap stable' },
+    { label: 'Database pool', value: health.dbConnectivity, note: '5 active connections' },
+  ];
 
-  const mockLogs = [
-    { time: '15:24:12', level: 'info', message: 'Clerk auth handshake authorized for user_2fef3' },
-    { time: '15:22:45', level: 'info', message: 'Invoice #INV-0042 paid - adjusted stock for product_42' },
-    { time: '15:20:00', level: 'info', message: 'Gemini document OCR triggered for Supplies_Invoice.pdf' },
-    { time: '15:15:32', level: 'warn', message: 'Low stock threshold alarm triggered for "Brass Fittings"' },
+  const auditLogs = [
+    { time: '15:24:12', level: 'info', message: 'Auth session verified for billing@apexdynamics.in' },
+    { time: '15:22:45', level: 'info', message: 'Invoice INV-2026-0805 settled — inventory ledger updated' },
+    { time: '15:20:00', level: 'info', message: 'OCR extraction completed for raw_material_jsw_steel_purchase_july.pdf' },
+    { time: '15:15:32', level: 'warn', message: 'Reorder threshold reached for STEEL-HD-001 (4 / 10 units)' },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-xl font-bold">Admin Console & Operations</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Monitor system health parameters, CPU load diagnostic parameters, database logs, and global tenants.</p>
+      <PageHeader
+        title="Admin console"
+        description="System latency, resource utilization, and multi-tenant audit events."
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {metrics.map((m) => (
+          <div
+            key={m.label}
+            className="bg-surface border border-hairline p-5 rounded-2xl shadow-surface-light dark:shadow-none space-y-2"
+          >
+            <p className="text-[13px] text-ink-secondary">{m.label}</p>
+            <p className="text-[24px] font-medium text-ink font-mono tabular-nums">{m.value}</p>
+            <p className="text-[12px] text-positive">{m.note}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Health metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        <MetricCard title="API Node Latency" value={health.latency} statusText="Healthy load levels" icon={Activity} />
-        <MetricCard title="CPU Utilization" value={`${health.cpuUsage}%`} statusText="Low resource overhead" icon={Cpu} />
-        <MetricCard title="Memory Allocation" value={health.memoryUsage} statusText="Garbage collection stable" icon={Server} />
-        <MetricCard title="DB Connection" value={health.dbConnectivity} statusText="Connected Pool: 5" icon={Database} />
-      </div>
-
-      {/* Grid: Global metrics + system logs */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Logs console */}
-        <div className="lg:col-span-2 bg-[#090d16] text-slate-350 font-mono text-[10px] rounded-3xl p-6 border border-slate-800 shadow-lg space-y-4 flex flex-col h-[40vh] overflow-hidden">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 border-b border-slate-800 pb-3">
-            <Activity className="h-4 w-4 text-emerald-500" /> Real-time System Audit Trail
-          </h3>
+        <div className="lg:col-span-2 bg-surface border border-hairline rounded-2xl p-6 shadow-surface-light dark:shadow-none space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-hairline">
+            <h3 className="text-[15px] font-medium text-ink">System audit trail</h3>
+            <span className="text-[12px] font-mono text-ink-muted">UTC+05:30</span>
+          </div>
 
-          <div className="flex-1 overflow-y-auto space-y-2.5 pr-2">
-            {mockLogs.map((log, index) => (
-              <div key={index} className="flex gap-2">
-                <span className="text-slate-500 shrink-0">[{log.time}]</span>
-                <span className={`font-semibold shrink-0 uppercase ${log.level === 'warn' ? 'text-amber-500' : 'text-emerald-500'}`}>
+          <div className="space-y-2.5 font-mono text-[12px]">
+            {auditLogs.map((log, index) => (
+              <div key={index} className="flex items-baseline gap-3 py-1.5 border-b border-hairline last:border-0">
+                <span className="text-ink-muted shrink-0">[{log.time}]</span>
+                <span
+                  className={`shrink-0 uppercase text-[11px] font-medium ${
+                    log.level === 'warn' ? 'text-warning' : 'text-positive'
+                  }`}
+                >
                   {log.level}
                 </span>
-                <span className="text-slate-300 leading-normal">{log.message}</span>
+                <span className="text-ink-secondary leading-relaxed">{log.message}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Global Tenants */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+        <div className="bg-surface border border-hairline rounded-2xl p-6 shadow-surface-light dark:shadow-none flex flex-col justify-between space-y-6">
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-slate-450 uppercase tracking-widest">Global Platform Tenants</h3>
-            <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="h-10 w-10 bg-indigo-500/10 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                  <Building className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">Active Business Entities</p>
-                  <p className="text-lg font-extrabold">{health.activeBusinesses} registered</p>
-                </div>
+            <h3 className="text-[15px] font-medium text-ink">Tenant summary</h3>
+            <div className="divide-y divide-hairline">
+              <div className="py-3 flex items-baseline justify-between">
+                <span className="text-[13px] text-ink-secondary">Active businesses</span>
+                <span className="text-[18px] font-mono font-medium text-ink tabular-nums">
+                  {health.activeBusinesses}
+                </span>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="h-10 w-10 bg-cyan-500/10 text-cyan-600 rounded-xl flex items-center justify-center shrink-0">
-                  <Users className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">Authorized Active Users</p>
-                  <p className="text-lg font-extrabold">{health.activeUsers} Enterprise members</p>
-                </div>
+              <div className="py-3 flex items-baseline justify-between">
+                <span className="text-[13px] text-ink-secondary">Authorized users</span>
+                <span className="text-[18px] font-mono font-medium text-ink tabular-nums">
+                  {health.activeUsers}
+                </span>
+              </div>
+              <div className="py-3 flex items-baseline justify-between">
+                <span className="text-[13px] text-ink-secondary">API requests today</span>
+                <span className="text-[18px] font-mono font-medium text-ink tabular-nums">
+                  {health.apiCount.toLocaleString('en-IN')}
+                </span>
               </div>
             </div>
           </div>
-          <div className="text-[10px] text-slate-450 leading-normal pt-4 border-t border-slate-100 dark:border-slate-850 mt-4">
-            Operations Console restricts access to Admin roles. Multi-tenant database pools are monitored and automated alert signals are ready.
-          </div>
+
+          <p className="text-[12px] text-ink-muted pt-4 border-t border-hairline leading-relaxed">
+            Access restricted to workspace administrators.
+          </p>
         </div>
       </div>
     </div>

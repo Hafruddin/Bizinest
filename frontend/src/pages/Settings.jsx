@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
-import { Settings as SettingsIcon, Save, Building, Shield, User } from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import { Save } from 'lucide-react';
 
 const Settings = () => {
-  const { userProfile, updateLocalProfile } = useApp();
+  const { userProfile, updateLocalProfile, showToast } = useApp();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -59,172 +60,161 @@ const Settings = () => {
           zip: formData.zip,
         },
       });
-
       updateLocalProfile(res.data.data);
-      setMsg({ type: 'success', text: 'Settings updated successfully!' });
+      setMsg({ type: 'success', text: 'Settings saved' });
+      showToast('Settings saved', 'success');
     } catch (err) {
-      console.error(err);
-      setMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update settings.' });
+      const errText = err.response?.data?.message || 'Failed to update settings.';
+      setMsg({ type: 'error', text: errText });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-600">
-          <SettingsIcon className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold">Account Settings</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Configure your business profile, tax parameters, and user permissions.</p>
-        </div>
-      </div>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title="Workspace settings"
+        description="Configure your user details, GSTIN registration, and office address used on PDF invoices."
+      />
 
       {msg.text && (
-        <div className={`p-4 rounded-xl border text-sm font-medium ${
-          msg.type === 'success'
-            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-            : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
-        }`}>
+        <div
+          className={`p-3.5 rounded-xl border text-[13px] ${
+            msg.type === 'success'
+              ? 'bg-positive-subtle border-hairline text-positive'
+              : 'bg-negative-subtle border-hairline text-negative'
+          }`}
+        >
           {msg.text}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* User Card */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-4 shadow-sm h-fit">
-          <div className="flex items-center gap-2 font-bold text-sm uppercase tracking-wider text-slate-400">
-            <User className="h-4 w-4" /> User Context
-          </div>
+        <div className="bg-surface border border-hairline p-6 rounded-2xl space-y-4 shadow-surface-light dark:shadow-none h-fit">
+          <h3 className="text-[14px] font-medium text-ink">Account owner</h3>
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">First Name</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">First name</label>
               <input
                 type="text"
                 name="firstName"
                 value={formData.firstName}
                 onChange={handleChange}
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="field-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Last Name</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">Last name</label>
               <input
                 type="text"
                 name="lastName"
                 value={formData.lastName}
                 onChange={handleChange}
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="field-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">Email</label>
               <input
                 type="text"
                 value={userProfile?.email || ''}
                 disabled
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/50 text-slate-400 cursor-not-allowed"
+                className="field-input text-ink-muted bg-raised cursor-not-allowed"
               />
             </div>
           </div>
         </div>
 
-        {/* Business Settings */}
-        <div className="md:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-6 shadow-sm">
-          <div className="flex items-center gap-2 font-bold text-sm uppercase tracking-wider text-slate-400">
-            <Building className="h-4 w-4" /> Enterprise Details
-          </div>
+        <div className="md:col-span-2 bg-surface border border-hairline p-6 rounded-2xl space-y-6 shadow-surface-light dark:shadow-none">
+          <h3 className="text-[14px] font-medium text-ink">Business registration</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Business/Enterprise Name</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">Legal business name</label>
               <input
                 type="text"
                 name="businessName"
                 value={formData.businessName}
                 onChange={handleChange}
                 required
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="field-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">GSTIN Number (Optional)</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">GSTIN</label>
               <input
                 type="text"
                 name="gstin"
                 value={formData.gstin}
                 onChange={handleChange}
-                placeholder="22AAAAA0000A1Z5"
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                placeholder="33AAAAA1234A1Z5"
+                className="field-input font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Industry Sector</label>
+              <label className="block text-[12px] text-ink-secondary mb-1">Industry sector</label>
               <input
                 type="text"
                 name="industry"
                 value={formData.industry}
                 onChange={handleChange}
-                placeholder="Manufacturing, Retail, Services..."
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                placeholder="Industrial manufacturing"
+                className="field-input"
               />
             </div>
-            <div className="md:col-span-2 pt-2 border-t border-slate-100 dark:border-slate-850">
-              <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Office Address</span>
+
+            <div className="md:col-span-2 pt-4 border-t border-hairline space-y-4">
+              <p className="text-[13px] font-medium text-ink">Registered address</p>
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Street Address</label>
+                  <label className="block text-[12px] text-ink-secondary mb-1">Street</label>
                   <input
                     type="text"
                     name="street"
                     value={formData.street}
                     onChange={handleChange}
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="field-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">City</label>
+                  <label className="block text-[12px] text-ink-secondary mb-1">City</label>
                   <input
                     type="text"
                     name="city"
                     value={formData.city}
                     onChange={handleChange}
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="field-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">State / Region</label>
+                  <label className="block text-[12px] text-ink-secondary mb-1">State</label>
                   <input
                     type="text"
                     name="state"
                     value={formData.state}
                     onChange={handleChange}
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="field-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">ZIP / Postal Code</label>
+                  <label className="block text-[12px] text-ink-secondary mb-1">PIN code</label>
                   <input
                     type="text"
                     name="zip"
                     value={formData.zip}
                     onChange={handleChange}
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="field-input font-mono"
                   />
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-850">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md transition-all disabled:opacity-50"
-            >
-              <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Settings'}
+          <div className="flex justify-end pt-4 border-t border-hairline">
+            <button type="submit" disabled={saving} className="btn-primary">
+              <Save className="h-4 w-4" strokeWidth={1.5} />
+              <span>{saving ? 'Saving...' : 'Save changes'}</span>
             </button>
           </div>
         </div>

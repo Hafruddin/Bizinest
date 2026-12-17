@@ -9,7 +9,6 @@ export const AppProvider = ({ children }) => {
     return 'mock_clerk_user_123';
   };
 
-  // Set the token resolver for Axios interceptors
   useEffect(() => {
     setTokenResolver(getToken);
   }, []);
@@ -17,20 +16,27 @@ export const AppProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'dark';
   });
+
   const [userProfile, setUserProfile] = useState({
     firstName: 'Rajesh',
     lastName: 'Kumar',
     role: 'Business Owner',
+    email: 'billing@apexdynamics.in',
     businessId: {
-      name: 'Apex Dynamics Enterprises'
-    }
+      name: 'Apex Dynamics Enterprises',
+      gstin: '33AAAAA1234A1Z5',
+      industry: 'Industrial Equipment & Manufacturing',
+      address: {
+        street: 'Plot 45, Guindy Industrial Estate',
+        city: 'Chennai',
+        state: 'Tamil Nadu',
+        zip: '600032',
+      },
+    },
   });
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
-
   const [toasts, setToasts] = useState([]);
-
-  // Sync/Load Theme on boot
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -42,17 +48,16 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  // Sync user profile with MongoDB
   useEffect(() => {
     const performSync = async () => {
       setIsSyncing(true);
       setSyncError(null);
       try {
-        // Triggers the backend sync controller
         const res = await api.post('/auth/sync');
-        setUserProfile(res.data.data);
+        if (res.data?.data && res.data.data.firstName) {
+          setUserProfile(res.data.data);
+        }
       } catch (err) {
-        console.error('Failed to sync user with database:', err);
         setSyncError(err.response?.data?.message || err.message);
       } finally {
         setIsSyncing(false);
@@ -61,7 +66,6 @@ export const AppProvider = ({ children }) => {
 
     performSync();
   }, []);
-
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -92,7 +96,9 @@ export const AppProvider = ({ children }) => {
         refetchProfile: async () => {
           try {
             const res = await api.get('/auth/profile');
-            setUserProfile(res.data.data);
+            if (res.data?.data) {
+              setUserProfile(res.data.data);
+            }
           } catch (err) {
             console.error('Error refetching profile:', err);
           }
@@ -100,38 +106,45 @@ export const AppProvider = ({ children }) => {
       }}
     >
       {children}
-      {/* Toast Notification Container */}
-      <div className="fixed top-6 right-6 z-[9999] flex flex-col gap-3 w-80 max-w-[90vw] pointer-events-none">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-lg border text-xs text-white backdrop-blur-md animate-slide-in transition-all duration-300 ${
-              toast.type === 'success'
-                ? 'bg-emerald-600/90 border-emerald-500/30'
-                : toast.type === 'error'
-                ? 'bg-rose-600/90 border-rose-500/30'
-                : toast.type === 'warning'
-                ? 'bg-amber-600/90 border-amber-500/30'
-                : 'bg-blue-600/90 border-blue-500/30'
-            }`}
-          >
-            {toast.type === 'success' && <CheckCircle2 className="h-4.5 w-4.5 shrink-0 mt-0.5" />}
-            {toast.type === 'error' && <AlertCircle className="h-4.5 w-4.5 shrink-0 mt-0.5" />}
-            {toast.type === 'warning' && <AlertTriangle className="h-4.5 w-4.5 shrink-0 mt-0.5" />}
-            {toast.type === 'info' && <Info className="h-4.5 w-4.5 shrink-0 mt-0.5" />}
 
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold break-words">{toast.message}</p>
-            </div>
+      {/* Quiet Toast Stack */}
+      <div
+        aria-live="polite"
+        className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-32px)] pointer-events-none"
+      >
+        {toasts.map((toast) => {
+          const iconColor =
+            toast.type === 'success'
+              ? 'text-positive'
+              : toast.type === 'error'
+              ? 'text-negative'
+              : toast.type === 'warning'
+              ? 'text-warning'
+              : 'text-ink-secondary';
 
-            <button
-              onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
-              className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+          return (
+            <div
+              key={toast.id}
+              className="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl bg-surface border border-hairline shadow-float-light dark:shadow-none text-[13px] text-ink animate-enter"
             >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        ))}
+              {toast.type === 'success' && <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.5} />}
+              {toast.type === 'error' && <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.5} />}
+              {toast.type === 'warning' && <AlertTriangle className={`h-4 w-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.5} />}
+              {toast.type === 'info' && <Info className={`h-4 w-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.5} />}
+
+              <p className="flex-1 min-w-0 font-normal leading-snug break-words">{toast.message}</p>
+
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+                className="text-ink-muted hover:text-ink transition-colors shrink-0 p-0.5 rounded"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </AppContext.Provider>
   );

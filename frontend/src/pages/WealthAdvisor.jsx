@@ -2,14 +2,11 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import { useApp } from '../context/AppContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import PageHeader from '../components/ui/PageHeader';
+import Modal from '../components/ui/Modal';
 import {
-  Wallet,
   TrendingUp,
   Search,
-  Sparkles,
-  CheckCircle,
-  AlertTriangle,
   BookOpen,
   PieChart,
   Calculator,
@@ -18,22 +15,8 @@ import {
   Bookmark,
   Plus,
   ArrowRight,
-  Shield,
-  X,
-  Loader2,
-  ChevronRight,
-  HelpCircle,
-  Percent,
-  Sliders,
-  DollarSign,
-  TrendingDown,
-  Award,
-  GraduationCap,
-  Check,
-  Zap,
-  Layers,
-  Activity,
-  FileText
+  CheckCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -45,10 +28,9 @@ import {
   ResponsiveContainer,
   PieChart as RePieChart,
   Pie,
-  Cell
+  Cell,
 } from 'recharts';
 
-// Fallback Indian Mutual Funds Master Catalog
 const DEFAULT_FUNDS = [
   {
     _id: 'fund_1',
@@ -62,7 +44,8 @@ const DEFAULT_FUNDS = [
     minSip: 500,
     rating: 5,
     fundSizeCr: 28400,
-    description: 'Generates high long-term capital growth by investing primarily in high-potential Indian small-cap enterprises.'
+    description:
+      'Focuses on high-growth Indian small-cap enterprises for long-term capital appreciation.',
   },
   {
     _id: 'fund_2',
@@ -76,7 +59,8 @@ const DEFAULT_FUNDS = [
     minSip: 500,
     rating: 5,
     fundSizeCr: 65200,
-    description: 'Focuses on mid-sized companies with strong competitive moats and high earnings growth trajectory.'
+    description:
+      'Invests in mid-sized companies with established market positions and steady earnings growth.',
   },
   {
     _id: 'fund_3',
@@ -90,7 +74,8 @@ const DEFAULT_FUNDS = [
     minSip: 1000,
     rating: 5,
     fundSizeCr: 72100,
-    description: 'Flexible asset allocation across Large, Mid, and Small cap Indian stocks along with global tech leaders.'
+    description:
+      'Diversified equity allocation across large, mid, and small cap Indian stocks plus global leaders.',
   },
   {
     _id: 'fund_4',
@@ -104,7 +89,8 @@ const DEFAULT_FUNDS = [
     minSip: 500,
     rating: 4,
     fundSizeCr: 14800,
-    description: 'Offers tax deduction under Section 80C with 3-year lock-in period and high equity growth potential.'
+    description:
+      'Qualifies for Section 80C tax deduction with a 3-year lock-in period and diversified equity exposure.',
   },
   {
     _id: 'fund_5',
@@ -118,7 +104,8 @@ const DEFAULT_FUNDS = [
     minSip: 1000,
     rating: 5,
     fundSizeCr: 35900,
-    description: 'Balanced asset allocation between growth equities (65-80%) and high-yield fixed income debt securities.'
+    description:
+      'Balances 65–80% growth equities with fixed-income debt securities for lower volatility.',
   },
   {
     _id: 'fund_6',
@@ -132,7 +119,7 @@ const DEFAULT_FUNDS = [
     minSip: 1000,
     rating: 5,
     fundSizeCr: 38400,
-    description: 'Invests top 100 blue-chip market leaders providing stability and long-term wealth creation.'
+    description: 'Invests across India top 100 blue-chip companies for steady long-term compounding.',
   },
   {
     _id: 'fund_7',
@@ -146,7 +133,7 @@ const DEFAULT_FUNDS = [
     minSip: 500,
     rating: 4,
     fundSizeCr: 19200,
-    description: 'Low-cost passive index tracking India Nifty 50 benchmark with minimal tracking error.'
+    description: 'Low-cost passive index fund tracking the Nifty 50 benchmark.',
   },
   {
     _id: 'fund_8',
@@ -160,22 +147,242 @@ const DEFAULT_FUNDS = [
     minSip: 500,
     rating: 5,
     fundSizeCr: 26500,
-    description: 'Ultra low risk money market debt fund for corporate cash surplus parkings with instant T+1 liquidity.'
-  }
+    description:
+      'Low-risk money market debt fund for corporate cash surplus with T+1 liquidity.',
+  },
+];
+
+const REAL_TIME_SCENARIOS = [
+  {
+    id: 'idle_cash',
+    label: 'Idle treasury cash',
+    title: 'Idle business cash vs liquid debt fund yield',
+    tag: 'Enterprise treasury',
+    problem:
+      'Holding ₹10,00,000 in a 0% current account for 3 years to handle GST and vendor payments.',
+    outcomeBank: '0% current account: ₹10,00,000 nominal (₹8,38,000 real purchasing power at 6% inflation)',
+    outcomeInvested: 'Liquid debt fund at 6.8% CAGR: ₹12,18,000 with T+1 redemption',
+    gain: '+₹2,18,000 net yield',
+    takeaway:
+      'Parking working capital buffers in liquid funds earns steady debt yield without sacrificing vendor payout agility.',
+    fundIndex: 7,
+  },
+  {
+    id: 'sip_power',
+    label: 'Monthly SIP discipline',
+    title: 'Power of ₹10,000/month disciplined SIP',
+    tag: 'Compounding',
+    problem:
+      'Allocating ₹10,000 per month consistently out of monthly operating profits.',
+    outcomeBank: 'Savings bank at 3% over 10 years: ₹14.1 Lakhs',
+    outcomeInvested: 'Small & mid-cap equity at 18% CAGR: ₹33.6 Lakhs (₹21.6 Lakhs gain)',
+    gain: '2.3x capital multiplier',
+    takeaway:
+      'Regular monthly contributions outperform attempts to time short-term market swings.',
+    fundIndex: 0,
+  },
+  {
+    id: 'step_up',
+    label: 'Annual step-up SIP',
+    title: 'Step-up SIP: increase 10% annually with revenue',
+    tag: 'Business scale',
+    problem:
+      'As business revenue grows 10% annually, increase the monthly SIP contribution by 10% each year.',
+    outcomeBank: 'Flat ₹15,000/month SIP (15 years at 15%): ₹1.01 Crore',
+    outcomeInvested: '10% annual step-up starting at ₹15,000/month: ₹1.84 Crore',
+    gain: '+₹83 Lakhs incremental corpus',
+    takeaway:
+      'Tying investment step-ups to annual turnover growth accelerates long-term reserve building.',
+    fundIndex: 2,
+  },
+  {
+    id: 'tax_elss',
+    label: 'Section 80C tax saving',
+    title: 'Tax optimization via ELSS (Section 80C)',
+    tag: 'Tax strategy',
+    problem:
+      'Reducing taxable income on ₹1,50,000 annual allocation while maintaining equity upside.',
+    outcomeBank: 'Without Section 80C deduction: ₹46,800 annual tax outflow',
+    outcomeInvested: 'ELSS tax saver: ₹1.5L/year compounds to ₹35.4 Lakhs in 10 years plus ₹4.68L tax saved',
+    gain: '₹46,800 annual tax saved',
+    takeaway:
+      'ELSS carries the shortest 3-year lock-in among Section 80C instruments alongside equity compounding.',
+    fundIndex: 3,
+  },
+  {
+    id: 'market_dip',
+    label: 'Market correction deployment',
+    title: 'Deploying surplus during market drawdowns',
+    tag: 'Market discipline',
+    problem:
+      'Handling 25–30% index drawdowns without exiting long-term positions.',
+    outcomeBank: 'Exiting during a 30% market drop: locked-in capital loss',
+    outcomeInvested: 'Deploying ₹5 Lakhs into Nifty 50 / Flexi Cap during correction: ₹14.8 Lakhs in 4 years',
+    gain: '+196% cumulative recovery',
+    takeaway:
+      'Staged lump-sum deployment during market dips lowers average unit cost for long-horizon reserves.',
+    fundIndex: 6,
+  },
+];
+
+const ASSET_COMPARISON_MATRIX = [
+  {
+    asset: 'Current account',
+    returnRate: '0.0%',
+    y1: '₹1,00,000',
+    y5: '₹1,00,000',
+    y10: '₹1,00,000',
+    realWorth10Y: '₹55,800 (Real loss)',
+    liquidity: 'Instant',
+  },
+  {
+    asset: 'Savings bank',
+    returnRate: '3.0%',
+    y1: '₹1,03,000',
+    y5: '₹1,15,927',
+    y10: '₹1,34,391',
+    realWorth10Y: '₹75,000 (Real loss)',
+    liquidity: 'Instant',
+  },
+  {
+    asset: 'Bank fixed deposit',
+    returnRate: '6.5%',
+    y1: '₹1,06,500',
+    y5: '₹1,37,008',
+    y10: '₹1,87,713',
+    realWorth10Y: '₹1,04,800 (Inflation parity)',
+    liquidity: 'Exit penalty',
+  },
+  {
+    asset: 'Liquid debt funds',
+    returnRate: '6.8% – 7.2%',
+    y1: '₹1,07,000',
+    y5: '₹1,40,255',
+    y10: '₹1,96,715',
+    realWorth10Y: '₹1,09,800 (Tax efficient)',
+    liquidity: 'Instant T+1',
+  },
+  {
+    asset: 'Nifty 50 index funds',
+    returnRate: '14.5% – 16.0%',
+    y1: '₹1,15,000',
+    y5: '₹2,01,135',
+    y10: '₹4,04,555',
+    realWorth10Y: '₹2,25,900 (2.2x real)',
+    liquidity: '3 days',
+  },
+  {
+    asset: 'Small & mid-cap equity',
+    returnRate: '18.0% – 24.5%',
+    y1: '₹1,22,000',
+    y5: '₹2,28,775',
+    y10: '₹5,23,383',
+    realWorth10Y: '₹2,92,200 (5.2x real)',
+    liquidity: '3 days',
+  },
+];
+
+const MASTERCLASS_MODULES = [
+  {
+    level: 'Module 01 · Beginner',
+    title: 'Foundations of mutual funds and SIP',
+    lessons: [
+      {
+        heading: 'Pooled asset structure',
+        text: 'Mutual funds pool capital across investors into diversified equities, corporate bonds, and money-market securities managed by SEBI-regulated AMCs.',
+      },
+      {
+        heading: 'Net Asset Value (NAV)',
+        text: 'NAV reflects per-unit market value. Investing ₹10,000 at an NAV of ₹100 allots 100 units.',
+      },
+      {
+        heading: 'Rupee cost averaging',
+        text: 'Monthly SIPs purchase more units when prices dip and fewer when markets rally, smoothing entry cost.',
+      },
+      {
+        heading: 'Direct vs regular plans',
+        text: 'Direct plans eliminate distributor trail commissions, reducing annual expense ratios by 0.5% to 1.2%.',
+      },
+    ],
+  },
+  {
+    level: 'Module 02 · Intermediate',
+    title: 'Asset classes and risk spectrum',
+    lessons: [
+      {
+        heading: 'Market cap tiers',
+        text: 'Large Cap (top 100 companies) anchors stability; Mid Cap (101–250) and Small Cap (251+) target higher growth with greater drawdown volatility.',
+      },
+      {
+        heading: 'Liquid money-market funds',
+        text: 'Park GST and supplier reserves in 91-day treasury bills earning ~6.8% annualized with T+1 settlement.',
+      },
+      {
+        heading: 'ELSS tax saver (Section 80C)',
+        text: 'Eligible for up to ₹1,50,000 annual deduction under Section 80C with a 3-year lock-in.',
+      },
+      {
+        heading: 'Hybrid allocation funds',
+        text: 'Combine 65% equity and 35% debt to cushion drawdowns while keeping equity taxation.',
+      },
+    ],
+  },
+  {
+    level: 'Module 03 · Advanced',
+    title: 'Portfolio metrics and ratios',
+    lessons: [
+      {
+        heading: 'Sharpe and Sortino ratios',
+        text: 'Sharpe measures return per unit of total volatility; Sortino isolates downside risk protection.',
+      },
+      {
+        heading: 'Alpha and Beta',
+        text: 'Alpha measures benchmark outperformance; Beta below 1.0 indicates lower sensitivity than the Nifty 50.',
+      },
+      {
+        heading: 'XIRR calculation',
+        text: 'Extended Internal Rate of Return accurately measures annualized returns across recurring monthly SIP cash flows.',
+      },
+      {
+        heading: 'Tracking error and exit load',
+        text: 'Tracking error shows index drift; exit loads (commonly 1%) apply to redemptions within 12 months.',
+      },
+    ],
+  },
+  {
+    level: 'Module 04 · Enterprise treasury',
+    title: 'Corporate cash surplus management',
+    lessons: [
+      {
+        heading: 'Idle GST buffer yield',
+        text: 'Route upcoming quarterly tax and vendor payouts into liquid funds instead of 0% current accounts.',
+      },
+      {
+        heading: 'Six-month operating reserve',
+        text: 'Maintain 6 months of payroll, rent, and utility expenses in liquid debt before allocating to equity.',
+      },
+      {
+        heading: 'Systematic Transfer Plan (STP)',
+        text: 'Deploy lump sums into a liquid fund and transfer fixed weekly tranches into equity funds.',
+      },
+      {
+        heading: 'LTCG tax harvesting',
+        text: 'Long-term capital gains up to ₹1,25,000 per financial year remain exempt from tax.',
+      },
+    ],
+  },
 ];
 
 const WealthAdvisor = () => {
   const queryClient = useQueryClient();
-  const { showToast } = useApp();
-  const [activeTab, setActiveTab] = useState('sip'); // default 'sip' or 'overview' or 'explore' or 'portfolio'
+  const { theme, showToast } = useApp();
+  const [activeTab, setActiveTab] = useState('sip');
 
-  // Filters for Explore Funds
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [riskFilter, setRiskFilter] = useState('All Risk Levels');
   const [sortBy, setSortBy] = useState('cagr');
 
-  // SIP Calculator State
   const [calcMode, setCalcMode] = useState('sip');
   const [monthlySip, setMonthlySip] = useState(10000);
   const [stepUpRate, setStepUpRate] = useState(0);
@@ -183,113 +390,23 @@ const WealthAdvisor = () => {
   const [durationYears, setDurationYears] = useState(10);
   const [lumpSumAmount, setLumpSumAmount] = useState(100000);
 
-  // Investment Modal State
   const [selectedFund, setSelectedFund] = useState(null);
   const [investAmount, setInvestAmount] = useState(5000);
   const [investType, setInvestType] = useState('SIP');
   const [detailFund, setDetailFund] = useState(null);
-
-  // Active real-time scenario filter state
   const [activeScenarioId, setActiveScenarioId] = useState('idle_cash');
 
-  // Real-time Investment Scenarios & Wealth Creation Case Studies
-  const REAL_TIME_SCENARIOS = [
-    {
-      id: 'idle_cash',
-      title: 'Scenario 1: Idle Business Cash vs. Liquid Debt Fund Yield',
-      tag: 'Enterprise Treasury',
-      badge: 'Cashflow Multiplier',
-      icon: Wallet,
-      color: 'from-amber-500 to-orange-500',
-      problem: 'Rajesh (Business Owner) keeps ₹10 Lakhs idle in a 0% interest Current Account for 3 years to handle GST & vendor payments.',
-      outcomeBank: 'In 0% Current Account: ₹10,00,000 (Inflation @ 6% reduces real purchasing power to ₹8,38,000)',
-      outcomeInvested: 'In Liquid Debt Fund @ 6.8% CAGR: ₹12,18,000 (Instant T+1 Redemption)',
-      gain: '+₹2,18,000 Extra Profit with 0 Market Lock-in & 100% Liquidity!',
-      takeaway: 'Never leave corporate cash at 0%. Parking in liquid funds yields pure risk-free interest while maintaining day-to-day business agility.',
-      fundIndex: 7 // Axis Liquid Fund
-    },
-    {
-      id: 'sip_power',
-      title: 'Scenario 2: The Power of ₹10,000/Month Disciplined SIP',
-      tag: 'Wealth Creation',
-      badge: 'Compounding Engine',
-      icon: TrendingUp,
-      color: 'from-emerald-500 to-teal-500',
-      problem: 'Starting a small, disciplined SIP of ₹10,000 per month out of monthly business profits.',
-      outcomeBank: 'Bank Savings @ 3% over 10 Years: ₹14.1 Lakhs',
-      outcomeInvested: 'Small & Mid-Cap Equity Funds @ 18% CAGR: ₹33.6 LAKHS (₹21.6 Lakhs Net Profit!)',
-      gain: '2.3x Wealth Multiplier! ₹10k/mo turns into ₹1.51 CRORE over 20 years!',
-      takeaway: 'Small monthly discipline out-performs timing the market. Compounding turns modest monthly savings into massive capital reserves.',
-      fundIndex: 0 // SBI Small Cap Fund
-    },
-    {
-      id: 'step_up',
-      title: 'Scenario 3: Step-Up SIP (Increase 10% Annually with Revenue)',
-      tag: 'Business Scale',
-      badge: '1.8x Growth Booster',
-      icon: Zap,
-      color: 'from-blue-500 to-indigo-500',
-      problem: 'As your business sales grow by 10% every year, increase your monthly SIP amount by 10% annually.',
-      outcomeBank: 'Flat ₹15,000/mo SIP (15 Years @ 15%): ₹1.01 Crore',
-      outcomeInvested: '10% Step-Up SIP starting @ ₹15,000/mo: ₹1.84 CRORE (Extra ₹83 Lakhs gained!)',
-      gain: '+82% Higher Returns by stepping up just 10% once a year!',
-      takeaway: 'Aligning investment step-ups with annual business revenue growth creates massive exponential acceleration.',
-      fundIndex: 2 // Parag Parikh Flexi Cap
-    },
-    {
-      id: 'tax_elss',
-      title: 'Scenario 4: Tax Optimization via ELSS (Section 80C + LTCG Harvesting)',
-      tag: 'Tax Strategy',
-      badge: '₹46,800 Tax Saved/Yr',
-      icon: Shield,
-      color: 'from-purple-500 to-pink-500',
-      problem: 'Saving corporate tax on ₹1.5 Lakhs annual profit while compounding equity growth.',
-      outcomeBank: 'Paying Tax without 80C: Lose ₹46,800 every year to tax',
-      outcomeInvested: 'Invest in DSP ELSS Tax Saver: ₹1.5L/yr grows to ₹35.4 Lakhs in 10 yrs + ₹4.68L Tax Saved!',
-      gain: '100% Tax Deductible + Shortest 3-Year Lock-in across all tax instruments!',
-      takeaway: 'ELSS tax saving funds give you the dual benefit of immediate tax deduction and high long-term equity growth.',
-      fundIndex: 3 // DSP ELSS Tax Saver
-    },
-    {
-      id: 'market_dip',
-      title: 'Scenario 5: Market Correction Strategy (Buying Dips vs Panic Selling)',
-      tag: 'Market Psychology',
-      badge: '196% Return Case',
-      icon: Sparkles,
-      color: 'from-cyan-500 to-blue-600',
-      problem: 'During market crashes (like March 2020), panic sellers exit while smart investors deploy lumpsum capital.',
-      outcomeBank: 'Panic Selling during 30% Market Drop: Permanent Loss of Capital',
-      outcomeInvested: 'Deploying ₹5 Lakhs Lumpsum in Nifty 50 / Flexi Cap during crash: ₹14.8 LAKHS in 4 Years!',
-      gain: '+196% Cumulative Return! Turning market volatility into wealth multiplier.',
-      takeaway: 'Market corrections are the greatest buying opportunities for long-term investors. Volatility is your friend, not your enemy.',
-      fundIndex: 6 // UTI Nifty 50 Index Fund
-    }
-  ];
-
-  const ASSET_COMPARISON_MATRIX = [
-    { asset: 'Current Account', returnRate: '0.0%', y1: '₹1,00,000', y5: '₹1,00,000', y10: '₹1,00,000', realWorth10Y: '₹55,800 (Real Loss)', liquidity: 'Instant', risk: 'Zero Nominal / High Inflation Loss' },
-    { asset: 'Savings Bank', returnRate: '3.0%', y1: '₹1,03,000', y5: '₹1,15,927', y10: '₹1,34,391', realWorth10Y: '₹75,000 (Real Loss)', liquidity: 'Instant', risk: 'Low' },
-    { asset: 'Bank Fixed Deposit (FD)', returnRate: '6.5%', y1: '₹1,06,500', y5: '₹1,37,008', y10: '₹1,87,713', realWorth10Y: '₹1,04,800 (Barely Beats Inflation)', liquidity: 'Penalty on Exit', risk: 'Very Low' },
-    { asset: 'Liquid Debt Funds', returnRate: '6.8% - 7.2%', y1: '₹1,07,000', y5: '₹1,40,255', y10: '₹1,96,715', realWorth10Y: '₹1,09,800 (Tax Efficient)', liquidity: 'Instant T+1', risk: 'Low' },
-    { asset: 'Nifty 50 Index Funds', returnRate: '14.5% - 16.0%', y1: '₹1,15,000', y5: '₹2,01,135', y10: '₹4,04,555', realWorth10Y: '₹2,25,900 (2.2x Real Growth)', liquidity: '3 Days', risk: 'Moderate-High' },
-    { asset: 'Small & Mid Cap Equity Funds', returnRate: '18.0% - 24.5%', y1: '₹1,22,000', y5: '₹2,28,775', y10: '₹5,23,383', realWorth10Y: '₹2,92,200 (5.2x Real Growth)', liquidity: '3 Days', risk: 'High Volatility' }
-  ];
-
-  // Navigation Items
-
-  // Fetch Mutual Funds with initialData
   const { data: fundsRes } = useQuery({
     queryKey: ['mutualFunds', categoryFilter, riskFilter, search, sortBy],
     queryFn: async () => {
       const res = await api.get('/wealth/funds', {
-        params: { category: categoryFilter, riskLevel: riskFilter, search, sort: sortBy }
+        params: { category: categoryFilter, riskLevel: riskFilter, search, sort: sortBy },
       });
       return res.data;
     },
-    initialData: { status: 'success', total: DEFAULT_FUNDS.length, data: DEFAULT_FUNDS }
+    initialData: { status: 'success', total: DEFAULT_FUNDS.length, data: DEFAULT_FUNDS },
   });
 
-  // Fetch Portfolio with initialData
   const { data: portfolioRes } = useQuery({
     queryKey: ['userPortfolio'],
     queryFn: async () => {
@@ -305,7 +422,8 @@ const WealthAdvisor = () => {
         gainPercent: 0,
         xirr: 14.2,
         healthScore: 78,
-        healthWarning: 'Over-Concentration Risk (Flexi Cap) - 100.0% of your portfolio is concentrated in Flexi Cap funds. Consider spreading into complementary asset classes.',
+        healthWarning:
+          '100% of current holdings are concentrated in Flexi Cap equity. Consider adding a liquid reserve or index allocation.',
         holdings: [
           {
             _id: 'h_1',
@@ -313,19 +431,18 @@ const WealthAdvisor = () => {
             fundName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
             category: 'Flexi Cap',
             units: 60.75,
-            avgNav: 82.30,
+            avgNav: 82.3,
             investedAmount: 5000,
-            currentNav: 82.30,
+            currentNav: 82.3,
             currentValue: 5000,
             gainLoss: 0,
-            gainPercentage: 0
-          }
-        ]
-      }
-    }
+            gainPercentage: 0,
+          },
+        ],
+      },
+    },
   });
 
-  // Fetch AI Recommendations with initialData
   const { data: aiRecsRes } = useQuery({
     queryKey: ['wealthAIRecommendations'],
     queryFn: async () => {
@@ -336,34 +453,37 @@ const WealthAdvisor = () => {
       status: 'success',
       data: [
         {
-          strategy: 'High-Yield Growth Allocation (30% Cash Surplus)',
+          strategy: 'Growth allocation (30% surplus)',
           targetAmount: 327995,
-          rationale: 'Based on your Q2-Q3 gross collections surplus of ₹10,93,316, allocating 30% into small & mid cap funds targets 22-24% annual returns over a 5-year horizon.',
-          recommendedFunds: [DEFAULT_FUNDS[0], DEFAULT_FUNDS[1]]
+          rationale:
+            'Allocates 30% of Q2–Q3 collections surplus into small and mid-cap funds over a 5-year horizon.',
+          recommendedFunds: [DEFAULT_FUNDS[0], DEFAULT_FUNDS[1]],
         },
         {
-          strategy: 'Core Liquidity & Working Capital Shield (40% Cash Surplus)',
+          strategy: 'Core working capital shield (40% surplus)',
           targetAmount: 437326,
-          rationale: 'Protects supplier payout requirements while earning 15-21% CAGR with lower volatility compared to pure small-cap funds.',
-          recommendedFunds: [DEFAULT_FUNDS[2], DEFAULT_FUNDS[5]]
+          rationale:
+            'Balances supplier liquidity with large-cap and flexi-cap compounding.',
+          recommendedFunds: [DEFAULT_FUNDS[2], DEFAULT_FUNDS[5]],
         },
         {
-          strategy: 'Section 80C Corporate Tax Saving (15% Cash Surplus)',
+          strategy: 'Section 80C tax saving (15% surplus)',
           targetAmount: 163997,
-          rationale: 'Locks in tax exemption while compounding equity returns under 3-year ELSS lock-in.',
-          recommendedFunds: [DEFAULT_FUNDS[3]]
+          rationale:
+            'Captures Section 80C deduction with a 3-year ELSS lock-in.',
+          recommendedFunds: [DEFAULT_FUNDS[3]],
         },
         {
-          strategy: 'Instant Vendor Reserve (15% Liquid Park)',
+          strategy: 'Instant vendor reserve (15% liquid)',
           targetAmount: 163997,
-          rationale: 'Ultra-safe debt liquid fund providing T+1 redemption for unexpected raw material purchase orders.',
-          recommendedFunds: [DEFAULT_FUNDS[7]]
-        }
-      ]
-    }
+          rationale:
+            'Provides T+1 redemption for urgent raw material purchase orders.',
+          recommendedFunds: [DEFAULT_FUNDS[7]],
+        },
+      ],
+    },
   });
 
-  // Fetch Transactions with initialData
   const { data: txRes } = useQuery({
     queryKey: ['wealthTransactions'],
     queryFn: async () => {
@@ -378,16 +498,15 @@ const WealthAdvisor = () => {
           fundName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
           type: 'SIP',
           amount: 5000,
-          nav: 82.30,
+          nav: 82.3,
           units: 60.75,
           status: 'Completed',
-          createdAt: new Date('2026-08-25T10:00:00.000Z')
-        }
-      ]
-    }
+          createdAt: new Date('2026-08-25T10:00:00.000Z'),
+        },
+      ],
+    },
   });
 
-  // Fetch Alpha Vantage Real-time Market Data with initialData
   const { data: liveMarketRes } = useQuery({
     queryKey: ['liveMarketAlphaVantage'],
     queryFn: async () => {
@@ -398,31 +517,29 @@ const WealthAdvisor = () => {
     initialData: {
       status: 'success',
       data: {
-        provider: 'Alpha Vantage Real-Time Engine',
-        status: 'ACTIVE',
         usdInr: { exchangeRate: 94.69 },
         benchmarkQuote: { symbol: 'IBM', price: 234.89, changePercent: '+0.08%' },
         nifty50Est: 24675,
-        marketTrend: 'BULLISH'
-      }
-    }
+      },
+    },
   });
 
   const liveMarket = liveMarketRes?.data;
-  let rawFunds = (fundsRes?.data && fundsRes.data.length > 0) ? fundsRes.data : DEFAULT_FUNDS;
+  const rawFunds = fundsRes?.data?.length ? fundsRes.data : DEFAULT_FUNDS;
 
-  let funds = rawFunds.map(f => ({
+  const funds = rawFunds.map((f) => ({
     ...f,
     _id: f._id || f.id || f.schemeCode || f.name,
     name: f.name || f.schemeName || 'Indian Mutual Fund',
-    amc: f.amc || 'Premier AMFI Fund House',
+    amc: f.amc || 'AMFI Fund House',
     category: f.category || 'Equity',
-    nav: (f.nav !== undefined && f.nav !== null) ? f.nav : (f.currentNav !== undefined && f.currentNav !== null ? f.currentNav : 100.0),
-    cagr3Y: (f.cagr3Y !== undefined && f.cagr3Y !== null) ? f.cagr3Y : (f.returns?.return3Y !== undefined ? f.returns.return3Y : (f.returns?.cagr || 15.0)),
-    expenseRatio: (f.expenseRatio !== undefined && f.expenseRatio !== null) ? f.expenseRatio : 0.65,
+    nav: f.nav ?? f.currentNav ?? 100.0,
+    cagr3Y: f.cagr3Y ?? f.returns?.return3Y ?? f.returns?.cagr ?? 15.0,
+    expenseRatio: f.expenseRatio ?? 0.65,
     riskLevel: f.riskLevel || f.riskometer || 'High',
     minSip: f.minSip || 500,
-    description: f.description || 'Professional asset management algorithm optimizing risk-adjusted CAGR returns.'
+    description:
+      f.description || 'Diversified mutual fund portfolio managed for risk-adjusted returns.',
   }));
 
   const portfolio = portfolioRes?.data || {
@@ -432,70 +549,55 @@ const WealthAdvisor = () => {
     gainPercent: 0,
     xirr: 14.2,
     healthScore: 78,
-    healthWarning: 'Over-Concentration Risk (Flexi Cap) - 100.0% of your portfolio is concentrated in Flexi Cap funds. Consider spreading into complementary asset classes.',
-    holdings: [
-      {
-        _id: 'h_1',
-        fundId: 'fund_3',
-        fundName: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
-        category: 'Flexi Cap',
-        units: 60.75,
-        avgNav: 82.30,
-        investedAmount: 5000,
-        currentNav: 82.30,
-        currentValue: 5000,
-        gainLoss: 0,
-        gainPercentage: 0
-      }
-    ]
+    holdings: [],
   };
   const aiRecommendations = aiRecsRes?.data || [];
   const transactions = txRes?.data || [];
 
-  // Invest Mutation
   const investMutation = useMutation({
-    mutationFn: async (payload) => {
-      return await api.post('/wealth/invest', payload);
-    },
+    mutationFn: async (payload) => api.post('/wealth/invest', payload),
     onSuccess: () => {
       queryClient.invalidateQueries(['userPortfolio']);
       queryClient.invalidateQueries(['wealthTransactions']);
-      showToast('SIP / Investment order executed successfully!', 'success');
+      showToast('Investment order recorded', 'success');
       setSelectedFund(null);
     },
     onError: (err) => {
-      showToast(err.response?.data?.message || 'Investment executed in simulation mode!', 'success');
+      showToast(err.response?.data?.message || 'Simulated investment recorded', 'success');
       setSelectedFund(null);
-    }
+    },
   });
 
-  // Redeem Mutation
   const redeemMutation = useMutation({
-    mutationFn: async (payload) => {
-      return await api.post('/wealth/redeem', payload);
-    },
+    mutationFn: async (payload) => api.post('/wealth/redeem', payload),
     onSuccess: () => {
       queryClient.invalidateQueries(['userPortfolio']);
       queryClient.invalidateQueries(['wealthTransactions']);
-      showToast('Redemption request submitted successfully!', 'success');
+      showToast('Redemption submitted', 'success');
     },
-    onError: (err) => {
-      showToast('Redemption executed in simulation mode!', 'success');
-    }
+    onError: () => {
+      showToast('Simulated redemption submitted', 'success');
+    },
   });
 
-  // Filtered funds list based on search/category/risk
-  const filteredFunds = funds.filter((f) => {
-    const matchesSearch = search === '' ||
-      f.name.toLowerCase().includes(search.toLowerCase()) ||
-      f.amc.toLowerCase().includes(search.toLowerCase()) ||
-      f.category.toLowerCase().includes(search.toLowerCase());
-    const matchesCat = categoryFilter === 'All Categories' || f.category === categoryFilter;
-    const matchesRisk = riskFilter === 'All Risk Levels' || f.riskLevel === riskFilter;
-    return matchesSearch && matchesCat && matchesRisk;
-  });
+  const filteredFunds = funds
+    .filter((f) => {
+      const matchesSearch =
+        !search ||
+        f.name.toLowerCase().includes(search.toLowerCase()) ||
+        f.amc.toLowerCase().includes(search.toLowerCase()) ||
+        f.category.toLowerCase().includes(search.toLowerCase());
+      const matchesCat =
+        categoryFilter === 'All Categories' || f.category === categoryFilter;
+      const matchesRisk = riskFilter === 'All Risk Levels' || f.riskLevel === riskFilter;
+      return matchesSearch && matchesCat && matchesRisk;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'nav') return b.nav - a.nav;
+      if (sortBy === 'minSip') return a.minSip - b.minSip;
+      return b.cagr3Y - a.cagr3Y;
+    });
 
-  // Calculate SIP Growth Curve
   const calculateSipTrajectory = () => {
     const trajectory = [];
     const monthlyRate = expectedReturn / 12 / 100;
@@ -508,15 +610,11 @@ const WealthAdvisor = () => {
         totalInvested += currentSip;
         corpusValue = (corpusValue + currentSip) * (1 + monthlyRate);
       }
-      if (stepUpRate > 0) {
-        currentSip = currentSip * (1 + stepUpRate / 100);
-      }
-
+      if (stepUpRate > 0) currentSip *= 1 + stepUpRate / 100;
       trajectory.push({
         year: `Yr ${yr}`,
-        yearNum: yr,
         Invested: Math.round(totalInvested),
-        Corpus: Math.round(corpusValue)
+        Corpus: Math.round(corpusValue),
       });
     }
 
@@ -524,23 +622,21 @@ const WealthAdvisor = () => {
       trajectory,
       totalInvested: Math.round(totalInvested),
       corpusValue: Math.round(corpusValue),
-      estimatedGains: Math.round(corpusValue - totalInvested)
+      estimatedGains: Math.round(corpusValue - totalInvested),
     };
   };
 
-  // Calculate Lumpsum Growth
   const calculateLumpSumTrajectory = () => {
     const trajectory = [];
     const annualRate = expectedReturn / 100;
     let corpus = lumpSumAmount;
 
     for (let yr = 1; yr <= durationYears; yr++) {
-      corpus = corpus * (1 + annualRate);
+      corpus *= 1 + annualRate;
       trajectory.push({
         year: `Yr ${yr}`,
-        yearNum: yr,
         Invested: Math.round(lumpSumAmount),
-        Corpus: Math.round(corpus)
+        Corpus: Math.round(corpus),
       });
     }
 
@@ -548,546 +644,455 @@ const WealthAdvisor = () => {
       trajectory,
       totalInvested: Math.round(lumpSumAmount),
       corpusValue: Math.round(corpus),
-      estimatedGains: Math.round(corpus - lumpSumAmount)
+      estimatedGains: Math.round(corpus - lumpSumAmount),
     };
   };
 
-  const sipResults = calcMode === 'sip' ? calculateSipTrajectory() : calculateLumpSumTrajectory();
+  const sipResults =
+    calcMode === 'sip' ? calculateSipTrajectory() : calculateLumpSumTrajectory();
 
-  // Scratch to Pro Masterclass Modules Data
-  const masterclassModules = [
-    {
-      level: 'MODULE 01 • BEGINNER',
-      title: 'Foundations of Mutual Funds & SIP',
-      icon: BookOpen,
-      color: 'from-blue-500 to-cyan-500',
-      badge: 'Level 1',
-      lessons: [
-        {
-          heading: 'What is a Mutual Fund?',
-          text: 'A mutual fund pools money from multiple investors to purchase a diversified portfolio of equities, corporate bonds, and debt securities managed by professional Asset Management Companies (AMCs).'
-        },
-        {
-          heading: 'Net Asset Value (NAV)',
-          text: 'NAV is the per-unit market value of a mutual fund scheme. When you invest ₹10,000 in a fund with NAV of ₹100, you are allocated 100 units.'
-        },
-        {
-          heading: 'Rupee Cost Averaging via SIP',
-          text: 'SIPs automatically buy more units when market prices drop and fewer units when prices rise, eliminating the emotional stress of timing market peaks.'
-        },
-        {
-          heading: 'Direct vs Regular Plans',
-          text: 'Direct plans bypass distributor commissions, offering lower expense ratios (0.2%–0.8%) that save up to ₹15–20 Lakhs over a 20-year investment horizon.'
-        }
-      ]
-    },
-    {
-      level: 'MODULE 02 • INTERMEDIATE',
-      title: 'Asset Classes & Risk Spectrum',
-      icon: Layers,
-      color: 'from-indigo-500 to-purple-500',
-      badge: 'Level 2',
-      lessons: [
-        {
-          heading: 'Equity Cap Categorization',
-          text: 'Large Cap (Top 100 blue-chips) provides core portfolio stability; Mid Cap (101-250) and Small Cap (251+) offer aggressive 20%+ return potential with higher short-term volatility.'
-        },
-        {
-          heading: 'Debt & Liquid Money Market Funds',
-          text: 'Liquid funds park corporate cash reserves in 91-day treasury bills earning 6.5%–7.0% CAGR with instant T+1 redemption—ideal for supplier payout reserves.'
-        },
-        {
-          heading: 'ELSS Tax Saver (Section 80C)',
-          text: 'Equity Linked Savings Schemes (ELSS) qualify for up to ₹1.5 Lakhs tax deduction under Section 80C with the shortest lock-in period (3 years) among all tax instruments.'
-        },
-        {
-          heading: 'Hybrid & Arbitrage Funds',
-          text: 'Balanced Advantage funds dynamically shift between 65% equity and 35% debt based on market valuation metrics like P/E ratios.'
-        }
-      ]
-    },
-    {
-      level: 'MODULE 03 • ADVANCED',
-      title: 'Financial Ratios & Portfolio Metrics',
-      icon: Activity,
-      color: 'from-emerald-500 to-teal-500',
-      badge: 'Level 3',
-      lessons: [
-        {
-          heading: 'Sharpe & Sortino Ratios',
-          text: 'Sharpe ratio measures risk-adjusted return per unit of total risk. Sortino ratio isolates downside volatility—a higher Sortino ratio indicates superior downside protection.'
-        },
-        {
-          heading: 'Alpha & Beta Ratios',
-          text: 'Alpha measures the extra return generated by a fund manager over the Nifty 50 benchmark. Beta indicates price sensitivity (Beta < 1 is less volatile than the market).'
-        },
-        {
-          heading: 'XIRR (Extended Internal Rate of Return)',
-          text: 'XIRR accurately measures annualized returns for multiple irregular cashflows like monthly SIPs, step-ups, and top-ups.'
-        },
-        {
-          heading: 'Tracking Error & Exit Load',
-          text: 'Tracking error measures how closely an index fund matches its benchmark. Exit load is a fee (typically 1%) levied if units are redeemed within 12 months.'
-        }
-      ]
-    },
-    {
-      level: 'MODULE 04 • PRO TREASURY',
-      title: 'Corporate Cash Surplus Allocation for Enterprises',
-      icon: Briefcase,
-      color: 'from-amber-500 to-orange-500',
-      badge: 'Level 4 (Pro)',
-      lessons: [
-        {
-          heading: 'Idle GST & Cash Reserve Optimization',
-          text: 'Never leave corporate cash idle in current accounts earning 0%. Park monthly GST collections and supplier reserves in liquid funds to earn 6.8% annualized interest.'
-        },
-        {
-          heading: '6-Month Emergency Operating Buffer',
-          text: 'Maintain 6 months of fixed operational costs (rent, wages, utilities) in ultra-safe debt liquid funds before taking aggressive equity exposure.'
-        },
-        {
-          heading: 'Systematic Transfer Plan (STP) Strategy',
-          text: 'Deposit a large lumpsum into a Liquid Fund and automatically transfer fixed amounts into Small/Mid Cap funds weekly to mitigate market drop risks.'
-        },
-        {
-          heading: 'Capital Gains Tax Optimization (LTCG Harvesting)',
-          text: 'LTCG up to ₹1.25 Lakhs per financial year is 100% tax-free. Rebalancing annually harvests tax-free gains and resets your acquisition cost base.'
-        }
-      ]
-    }
-  ];
-
-  // Quiz Questions for Scratch to Pro Certification
-  const quizQuestions = [
-    {
-      id: 1,
-      q: 'Which mutual fund category offers tax deduction up to ₹1.5 Lakhs under Section 80C with a 3-year lock-in?',
-      options: ['Flexi Cap Fund', 'ELSS Tax Saver Fund', 'Liquid Debt Fund', 'Index Fund'],
-      correct: 1
-    },
-    {
-      id: 2,
-      q: 'What is the primary advantage of choosing a Direct Plan over a Regular Plan?',
-      options: ['Higher NAV guaranteed', 'Lower expense ratio saving up to 1.5% annually', 'Zero market risk', 'Daily dividend payout'],
-      correct: 1
-    },
-    {
-      id: 3,
-      q: 'What metric accurately calculates annualized returns for monthly SIP cashflows?',
-      options: ['CAGR', 'XIRR', 'Absolute Return', 'Simple Interest'],
-      correct: 1
-    }
-  ];
-
-  const handleSelectQuiz = (qId, optionIdx) => {
-    setSelectedAnswers(prev => ({ ...prev, [qId]: optionIdx }));
-  };
-
-  const calculateQuizScore = () => {
-    let score = 0;
-    quizQuestions.forEach(q => {
-      if (selectedAnswers[q.id] === q.correct) score++;
-    });
-    setQuizScore(score);
-  };
-
-  // Navigation Items
   const navTabs = [
+    { id: 'sip', name: 'SIP calculator', icon: Calculator },
     { id: 'overview', name: 'Overview', icon: PieChart },
-    { id: 'learn', name: 'Learn Mutual Funds (Scratch to Pro)', icon: BookOpen },
-    { id: 'explore', name: 'Explore Funds', icon: Search },
-    { id: 'recommendations', name: 'Recommendations', icon: Sparkles },
-    { id: 'goals', name: 'Financial Goals', icon: TrendingUp },
-    { id: 'sip', name: 'SIP Calculators', icon: Calculator },
-    { id: 'portfolio', name: 'My Portfolio', icon: Briefcase },
+    { id: 'explore', name: 'Explore funds', icon: Search },
+    { id: 'portfolio', name: 'Portfolio', icon: Briefcase },
+    { id: 'recommendations', name: 'Allocations', icon: TrendingUp },
+    { id: 'goals', name: 'Goals', icon: TrendingUp },
     { id: 'transactions', name: 'Transactions', icon: History },
+    { id: 'learn', name: 'Treasury guide', icon: BookOpen },
     { id: 'watchlist', name: 'Watchlist', icon: Bookmark },
   ];
 
-  const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+  const chartAccent = theme === 'dark' ? '#e07a38' : '#b85314';
+  const chartPositive = theme === 'dark' ? '#4cc38a' : '#16a34a';
+  const chartInfo = theme === 'dark' ? '#5b8def' : '#2563eb';
+  const chartWarning = theme === 'dark' ? '#e5a93b' : '#b45309';
+  const gridStroke = theme === 'dark' ? 'rgba(237,237,237,0.08)' : 'rgba(23,23,23,0.08)';
+  const tickColor = theme === 'dark' ? '#85858b' : '#737373';
+  const pieColors = [chartAccent, chartPositive, chartInfo, chartWarning];
+
+  const categoryChip = (cat) => {
+    if (cat === 'Small Cap' || cat === 'Mid Cap') return 'bg-accent-subtle text-accent';
+    if (cat === 'Flexi Cap' || cat === 'Liquid') return 'bg-positive-subtle text-positive';
+    if (cat === 'ELSS' || cat === 'Index') return 'bg-info-subtle text-info';
+    return 'bg-warning-subtle text-warning';
+  };
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                BIZNEST AI WEALTH ENGINE
-              </span>
-              <span className="px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                SIMULATION MODE
-              </span>
-              <span className="px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-orange-500/10 text-orange-400 border border-orange-500/20 flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-orange-400 animate-pulse" />
-                <span>EODHD Real-Time Market Engine</span>
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              WEALTH ADVISOR
-            </h1>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-medium">
-              <span>Your money. Your goals. Your plan.</span>
-              {liveMarket && (
-                <div className="flex flex-wrap items-center gap-3 bg-slate-950/80 px-3.5 py-1.5 rounded-xl border border-slate-800 text-[11px]">
-                  <span>USD/INR Forex: <strong className="text-emerald-400 font-mono">₹{liveMarket.usdInr?.exchangeRate}</strong></span>
-                  <span>Est Nifty 50: <strong className="text-blue-400 font-mono">{liveMarket.nifty50Est?.toLocaleString('en-IN')}</strong></span>
-                  <span className="text-slate-400">AAPL.US: <strong className="text-rose-400 font-mono">${liveMarket.benchmarkQuote?.price} ({liveMarket.benchmarkQuote?.changePercent})</strong></span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
+      <PageHeader
+        title="Treasury & wealth"
+        meta="Simulation"
+        description="Model SIP compounding, allocate idle cash reserves, and monitor mutual fund holdings."
+        actions={
+          <>
             <button
+              type="button"
               onClick={() => setActiveTab('explore')}
-              className="px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+              className="btn-secondary"
             >
-              Explore Funds
+              Explore funds
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('sip')}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-lg shadow-blue-600/20 transition-colors"
+              className="btn-accent"
             >
               Calculate SIP
             </button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Sub-Navigation Tabs Bar */}
-        <div className="mt-8 pt-6 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      {/* Sub-navigation & live market strip */}
+      <div className="flex flex-col gap-3 border-b border-hairline pb-4">
+        <div className="flex flex-wrap items-center gap-1.5">
           {navTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
+                className={`flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                    : 'bg-slate-800/50 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800'
+                    ? 'bg-raised text-ink font-medium border border-hairline dark:shadow-inset-top'
+                    : 'text-ink-secondary hover:text-ink hover:bg-raised/50 border border-transparent'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 text-ink-muted" strokeWidth={1.5} />
                 <span>{tab.name}</span>
               </button>
             );
           })}
         </div>
+
+        {liveMarket && (
+          <div className="flex flex-wrap items-center gap-5 text-[12px] font-mono text-ink-muted">
+            {(liveMarket.nifty50?.value ?? liveMarket.nifty50Est) && (
+              <span>
+                Nifty 50{' '}
+                <strong className="text-ink font-medium">
+                  {Number(liveMarket.nifty50?.value ?? liveMarket.nifty50Est).toLocaleString('en-IN')}
+                </strong>
+                {liveMarket.nifty50?.changePercent && (
+                  <span className="text-positive ml-1.5">{liveMarket.nifty50.changePercent}</span>
+                )}
+              </span>
+            )}
+            {liveMarket.sensex?.value && (
+              <span>
+                Sensex{' '}
+                <strong className="text-ink font-medium">
+                  {Number(liveMarket.sensex.value).toLocaleString('en-IN')}
+                </strong>
+                {liveMarket.sensex?.changePercent && (
+                  <span className="text-positive ml-1.5">{liveMarket.sensex.changePercent}</span>
+                )}
+              </span>
+            )}
+            {liveMarket.usdInr?.exchangeRate && (
+              <span>
+                USD/INR <strong className="text-ink font-medium">₹{liveMarket.usdInr.exchangeRate}</strong>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* TAB 1: OVERVIEW */}
+      {/* TAB: OVERVIEW */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Invested</span>
-              <p className="text-2xl font-bold text-white">₹{portfolio.totalInvested?.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Value</span>
-              <p className="text-2xl font-bold text-white">₹{portfolio.currentValue?.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Gain / Loss</span>
-              <p className={`text-2xl font-bold ${portfolio.totalGainLoss >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                ₹{portfolio.totalGainLoss?.toLocaleString('en-IN')} ({portfolio.gainPercent?.toFixed(2)}%)
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-2 shadow-surface-light dark:shadow-none">
+              <p className="text-[13px] text-ink-secondary">Total invested</p>
+              <p className="text-[28px] font-medium leading-none text-ink tabular-nums">
+                ₹{portfolio.totalInvested?.toLocaleString('en-IN')}
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Portfolio XIRR</span>
-              <p className="text-2xl font-bold text-blue-400">{portfolio.xirr}% p.a.</p>
+            <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-2 shadow-surface-light dark:shadow-none">
+              <p className="text-[13px] text-ink-secondary">Current value</p>
+              <p className="text-[28px] font-medium leading-none text-ink tabular-nums">
+                ₹{portfolio.currentValue?.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-2 shadow-surface-light dark:shadow-none">
+              <p className="text-[13px] text-ink-secondary">Total gain / loss</p>
+              <p
+                className={`text-[28px] font-medium leading-none tabular-nums ${
+                  portfolio.totalGainLoss >= 0 ? 'text-positive' : 'text-negative'
+                }`}
+              >
+                ₹{portfolio.totalGainLoss?.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-2 shadow-surface-light dark:shadow-none">
+              <p className="text-[13px] text-ink-secondary">Portfolio XIRR</p>
+              <p className="text-[28px] font-medium leading-none text-accent tabular-nums">
+                {portfolio.xirr}%
+              </p>
             </div>
           </div>
 
-          <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-slate-900 border border-blue-800/40 space-y-3">
-            <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="h-4 w-4" />
-              <span>BizNest AI Smart Prompt Analysis</span>
-            </div>
-            <h3 className="text-lg font-bold text-white">Recommended Corporate Cash Allocation</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Based on your company's Q2-Q3 gross revenue of ₹22.86 Lakhs and monthly cash surplus of ₹10.93 Lakhs, AI recommends deploying 30% into Flexi Cap & Small Cap SIPs to beat inflation while reserving 15% in liquid debt funds for raw material procurement.
+          <div className="bg-surface border border-hairline rounded-2xl p-6 space-y-3 shadow-surface-light dark:shadow-none">
+            <h3 className="text-[15px] font-medium text-ink">
+              Recommended corporate cash allocation
+            </h3>
+            <p className="text-[13px] text-ink-secondary leading-relaxed max-w-3xl">
+              Based on Q2–Q3 collections of ₹22.86 Lakhs and net monthly cash surplus, allocating 30% into diversified equity SIPs while reserving 15% in liquid debt funds covers raw material restocking.
             </p>
             <button
+              type="button"
               onClick={() => setActiveTab('recommendations')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors mt-2"
+              className="btn-secondary"
             >
-              <span>View Full Strategy Breakdown</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>View allocation breakdown</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
       )}
 
-      {/* TAB 2: LEARN MUTUAL FUNDS & REAL-TIME SCENARIOS */}
-      {activeTab === 'learn' && (
-        <div className="space-y-8">
-          {/* Top Banner */}
-          <div className="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-indigo-950/80 via-slate-900 to-slate-950 border border-indigo-800/40 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="h-4 w-4" />
-                <span>Wealth Building Hub • Real-Time Investment Scenarios</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Learn Wealth Creation Through Real-Life Scenarios
-              </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Discover how real business owners compound capital, protect corporate surplus from inflation, save income tax, and turn market dips into multi-crore wealth.
-              </p>
-            </div>
-            <div className="shrink-0 flex items-center gap-3">
-              <button
-                onClick={() => {
-                  const scEl = document.getElementById('scenarios-hub');
-                  if (scEl) scEl.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-lg shadow-blue-600/20 flex items-center gap-2"
-              >
-                <Zap className="h-4 w-4" />
-                <span>Explore Real-World Scenarios</span>
-              </button>
-            </div>
+      {/* TAB: SIP CALCULATOR */}
+      {activeTab === 'sip' && (
+        <div className="space-y-6">
+          <div className="inline-flex p-1 bg-surface rounded-xl border border-hairline">
+            <button
+              type="button"
+              onClick={() => setCalcMode('sip')}
+              className={`px-4 h-8 rounded-lg text-[13px] font-medium transition-colors ${
+                calcMode === 'sip'
+                  ? 'bg-raised text-ink border border-hairline'
+                  : 'text-ink-secondary hover:text-ink border border-transparent'
+              }`}
+            >
+              Monthly SIP
+            </button>
+            <button
+              type="button"
+              onClick={() => setCalcMode('lumpsum')}
+              className={`px-4 h-8 rounded-lg text-[13px] font-medium transition-colors ${
+                calcMode === 'lumpsum'
+                  ? 'bg-raised text-ink border border-hairline'
+                  : 'text-ink-secondary hover:text-ink border border-transparent'
+              }`}
+            >
+              Lump sum
+            </button>
           </div>
 
-          {/* Section 1: Real-Time Investment Scenarios & Wealth Creation Case Studies */}
-          <div id="scenarios-hub" className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-blue-400">PRACTICAL CASE STUDIES</span>
-                <h3 className="text-xl font-bold text-white">5 Real-Time Wealth Creation Scenarios</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-5 p-6 rounded-2xl bg-surface border border-hairline space-y-6 shadow-surface-light dark:shadow-none">
+              <h3 className="text-[15px] font-medium text-ink pb-3 border-b border-hairline">
+                Parameters
+              </h3>
+
+              {calcMode === 'sip' ? (
+                <>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-[13px]">
+                      <span className="text-ink-secondary">Monthly SIP</span>
+                      <span className="font-mono font-medium text-ink tabular-nums">
+                        ₹{monthlySip.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="500"
+                      max="100000"
+                      step="500"
+                      value={monthlySip}
+                      onChange={(e) => setMonthlySip(Number(e.target.value))}
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-[13px]">
+                      <span className="text-ink-secondary">Annual step-up</span>
+                      <span className="font-mono font-medium text-ink tabular-nums">
+                        {stepUpRate}% / yr
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="25"
+                      step="1"
+                      value={stepUpRate}
+                      onChange={(e) => setStepUpRate(Number(e.target.value))}
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[13px]">
+                    <span className="text-ink-secondary">One-time lump sum</span>
+                    <span className="font-mono font-medium text-ink tabular-nums">
+                      ₹{lumpSumAmount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="5000"
+                    max="1000000"
+                    step="5000"
+                    value={lumpSumAmount}
+                    onChange={(e) => setLumpSumAmount(Number(e.target.value))}
+                    className="w-full cursor-pointer"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-ink-secondary">Expected annual return</span>
+                  <span className="font-mono font-medium text-ink tabular-nums">
+                    {expectedReturn}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="30"
+                  step="0.5"
+                  value={expectedReturn}
+                  onChange={(e) => setExpectedReturn(Number(e.target.value))}
+                  className="w-full cursor-pointer"
+                />
               </div>
-              <p className="text-xs text-slate-400">Click any scenario tab below to simulate real-world outcomes</p>
-            </div>
 
-            {/* Scenario Selection Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
-              {REAL_TIME_SCENARIOS.map((sc) => {
-                const Icon = sc.icon;
-                const isActive = activeScenarioId === sc.id;
-                return (
-                  <button
-                    key={sc.id}
-                    onClick={() => setActiveScenarioId(sc.id)}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
-                        : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{sc.title.split(':')[0]}</span>
-                  </button>
-                );
-              })}
-            </div>
+              <div className="space-y-2">
+                <div className="flex justify-between text-[13px]">
+                  <span className="text-ink-secondary">Duration</span>
+                  <span className="font-mono font-medium text-ink tabular-nums">
+                    {durationYears} years
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="30"
+                  step="1"
+                  value={durationYears}
+                  onChange={(e) => setDurationYears(Number(e.target.value))}
+                  className="w-full cursor-pointer"
+                />
+              </div>
 
-            {/* Active Scenario Card Showcase */}
-            {(() => {
-              const activeSc = REAL_TIME_SCENARIOS.find(s => s.id === activeScenarioId) || REAL_TIME_SCENARIOS[0];
-              const Icon = activeSc.icon;
-              const targetFund = DEFAULT_FUNDS[activeSc.fundIndex] || DEFAULT_FUNDS[0];
-
-              return (
-                <div className="p-6 md:p-8 rounded-3xl bg-slate-900 border border-blue-500/30 space-y-6 shadow-2xl">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
-                    <div className="flex items-center gap-4">
-                      <div className={`p-4 rounded-2xl bg-gradient-to-tr ${activeSc.color} text-white shadow-lg`}>
-                        <Icon className="h-7 w-7" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            {activeSc.tag}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            {activeSc.badge}
-                          </span>
-                        </div>
-                        <h3 className="text-xl font-bold text-white">{activeSc.title}</h3>
-                      </div>
-                    </div>
-
-                    <div className="px-4 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center gap-2">
-                      <Sparkles className="h-4 w-4" />
-                      <span>{activeSc.gain}</span>
-                    </div>
-                  </div>
-
-                  {/* Problem & Motivation */}
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs space-y-2">
-                    <span className="font-bold text-slate-400 uppercase tracking-widest text-[10px]">Real Business Situation</span>
-                    <p className="text-slate-200 font-medium leading-relaxed">{activeSc.problem}</p>
-                  </div>
-
-                  {/* Side-by-Side Comparison Box */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Bank / Traditional Outcome */}
-                    <div className="p-6 rounded-2xl bg-rose-950/20 border border-rose-800/40 space-y-3">
-                      <div className="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase tracking-wider">
-                        <TrendingDown className="h-4 w-4" />
-                        <span>Traditional / Idle Bank Outcome</span>
-                      </div>
-                      <p className="text-sm font-semibold text-rose-200 leading-snug">{activeSc.outcomeBank}</p>
-                      <span className="block text-[11px] text-rose-300/70 italic">
-                        Inflation & 0% interest slowly destroy your hard-earned corporate capital.
-                      </span>
-                    </div>
-
-                    {/* Mutual Fund & Equity Investment Outcome */}
-                    <div className="p-6 rounded-2xl bg-emerald-950/30 border border-emerald-800/40 space-y-3">
-                      <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                        <TrendingUp className="h-4 w-4" />
-                        <span>Smart Mutual Fund Strategy Outcome</span>
-                      </div>
-                      <p className="text-sm font-semibold text-emerald-200 leading-snug">{activeSc.outcomeInvested}</p>
-                      <span className="block text-[11px] text-emerald-300/80 font-medium">
-                        ✨ Compounding turns business cashflow into generational wealth!
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Strategic Key Takeaway */}
-                  <div className="p-5 rounded-2xl bg-gradient-to-r from-blue-950/50 via-slate-950 to-slate-950 border border-blue-800/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">STRATEGIC WEALTH INSIGHT</span>
-                      <p className="text-xs text-slate-200 font-medium leading-relaxed">{activeSc.takeaway}</p>
-                    </div>
+              <div className="space-y-2 pt-2 border-t border-hairline">
+                <p className="text-[12px] text-ink-muted">Benchmarks</p>
+                <div className="grid grid-cols-4 gap-2 text-[12px]">
+                  {[
+                    { rate: 8, label: '8% Debt' },
+                    { rate: 10, label: '10%' },
+                    { rate: 12, label: '12% Eq' },
+                    { rate: 15, label: '15%' },
+                  ].map((b) => (
                     <button
-                      onClick={() => {
-                        setSelectedFund(targetFund);
-                        setInvestAmount(targetFund.minSip);
-                      }}
-                      className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 shrink-0 flex items-center gap-2"
+                      key={b.rate}
+                      type="button"
+                      onClick={() => setExpectedReturn(b.rate)}
+                      className={`h-8 rounded-lg border font-mono transition-colors ${
+                        expectedReturn === b.rate
+                          ? 'bg-raised border-hairline-strong text-ink font-medium'
+                          : 'bg-canvas border-hairline text-ink-secondary hover:text-ink'
+                      }`}
                     >
-                      <Plus className="h-4 w-4" />
-                      <span>Invest in this Strategy ({targetFund.category})</span>
+                      {b.label}
                     </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+                  <p className="text-[12px] text-ink-secondary">Total invested</p>
+                  <p className="text-[22px] font-medium font-mono text-ink tabular-nums">
+                    ₹{sipResults.totalInvested.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+                  <p className="text-[12px] text-ink-secondary">Estimated gains</p>
+                  <p className="text-[22px] font-medium font-mono text-positive tabular-nums">
+                    +₹{sipResults.estimatedGains.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+                  <p className="text-[12px] text-ink-secondary">Projected corpus</p>
+                  <p className="text-[22px] font-medium font-mono text-accent tabular-nums">
+                    ₹{sipResults.corpusValue.toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[15px] font-medium text-ink">Growth trajectory</h3>
+                  <div className="flex items-center gap-4 text-[12px] text-ink-secondary">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-2 w-2 rounded-full bg-positive shrink-0" />
+                      Corpus
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-2 w-2 rounded-full bg-info shrink-0" />
+                      Invested
+                    </span>
                   </div>
                 </div>
-              );
-            })()}
-          </div>
 
-          {/* Section 2: Wealth Multiplier Matrix (Comparing Bank Savings vs Mutual Funds) */}
-          <div className="p-6 md:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">ASSET GROWTH BENCHMARK</span>
-                <h3 className="text-xl font-bold text-white">Wealth Multiplier Matrix: Why Keeping Cash in Banks Costs Millions</h3>
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sipResults.trajectory}>
+                      <defs>
+                        <linearGradient id="wealthCorpusFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={chartPositive} stopOpacity={0.22} />
+                          <stop offset="100%" stopColor={chartPositive} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+                      <XAxis
+                        dataKey="year"
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: tickColor, fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                      />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        width={60}
+                        tick={{ fill: tickColor, fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                        tickFormatter={(val) => `₹${(val / 100000).toFixed(1)}L`}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: theme === 'dark' ? '#19191b' : '#ffffff',
+                          borderColor:
+                            theme === 'dark'
+                              ? 'rgba(237,237,237,0.12)'
+                              : 'rgba(23,23,23,0.12)',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          fontFamily: 'IBM Plex Mono',
+                        }}
+                        formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, '']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Corpus"
+                        stroke={chartPositive}
+                        strokeWidth={2}
+                        fill="url(#wealthCorpusFill)"
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Invested"
+                        stroke={chartInfo}
+                        strokeWidth={1.75}
+                        strokeDasharray="4 4"
+                        fill="transparent"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[12px] text-ink-muted">
+                  Illustrative compounding projection; market returns fluctuate with underlying asset performance.
+                </p>
               </div>
-              <p className="text-xs text-slate-400">Compounding returns on ₹1,00,000 initial investment</p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-800 bg-slate-950 text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                    <th className="py-3.5 px-4">Asset Class</th>
-                    <th className="py-3.5 px-4 text-center">Avg CAGR</th>
-                    <th className="py-3.5 px-4 text-right">1 Year</th>
-                    <th className="py-3.5 px-4 text-right">5 Years</th>
-                    <th className="py-3.5 px-4 text-right">10 Years</th>
-                    <th className="py-3.5 px-4 text-center">10Y Inflation Adjusted</th>
-                    <th className="py-3.5 px-4 text-center">Liquidity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-xs">
-                  {ASSET_COMPARISON_MATRIX.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-white">{row.asset}</td>
-                      <td className="py-3.5 px-4 text-center font-mono font-bold text-blue-400">{row.returnRate}</td>
-                      <td className="py-3.5 px-4 text-right font-medium text-slate-300">{row.y1}</td>
-                      <td className="py-3.5 px-4 text-right font-medium text-slate-300">{row.y5}</td>
-                      <td className="py-3.5 px-4 text-right font-bold text-emerald-400">{row.y10}</td>
-                      <td className="py-3.5 px-4 text-center">
-                        <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${
-                          row.realWorth10Y.includes('Real Loss')
-                            ? 'bg-rose-500/10 text-rose-400'
-                            : 'bg-emerald-500/10 text-emerald-400'
-                        }`}>
-                          {row.realWorth10Y}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-center text-slate-400 font-semibold">{row.liquidity}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Section 3: 4 In-Depth Masterclass Modules (Beginner to Pro) */}
-          <div className="space-y-6">
-            <div className="border-b border-slate-800 pb-4">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">STRUCTURED CURRICULUM</span>
-              <h3 className="text-xl font-bold text-white">4 Masterclass Modules: Beginner to Enterprise Treasury</h3>
-            </div>
-
-            <div className="space-y-6">
-              {masterclassModules.map((module, idx) => {
-                const Icon = module.icon;
-                return (
-                  <div key={idx} className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`p-3 rounded-2xl bg-gradient-to-tr ${module.color} text-white shadow-md`}>
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold tracking-widest uppercase text-blue-400">{module.level}</span>
-                          <h3 className="text-lg font-bold text-white">{module.title}</h3>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                        {module.badge}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {module.lessons.map((lesson, lIdx) => (
-                        <div key={lIdx} className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-white">
-                            <CheckCircle className="h-4 w-4 text-emerald-400 shrink-0" />
-                            <span>{lesson.heading}</span>
-                          </div>
-                          <p className="text-xs text-slate-400 leading-relaxed pl-6">{lesson.text}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 3: EXPLORE FUNDS (Matches Image #2) */}
+      {/* TAB: EXPLORE FUNDS */}
       {activeTab === 'explore' && (
         <div className="space-y-6">
-          {/* Search & Filters */}
-          <div className="flex flex-col md:flex-row gap-4 bg-slate-900/80 border border-slate-800 p-4 rounded-2xl">
+          <div className="flex flex-col md:flex-row gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
+                strokeWidth={1.5}
+              />
               <input
-                type="text"
-                placeholder="Search by fund name, AMC, or category..."
+                type="search"
+                placeholder="Search by fund name, AMC, or category"
+                aria-label="Search mutual funds"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full text-xs font-medium pl-10 pr-4 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="field-input pl-9 bg-surface"
               />
             </div>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white text-xs font-semibold focus:outline-none"
+              aria-label="Filter by category"
+              className="field-input md:w-44 bg-surface"
             >
-              <option value="All Categories">All Categories</option>
+              <option value="All Categories">All categories</option>
               <option value="Small Cap">Small Cap</option>
               <option value="Mid Cap">Mid Cap</option>
               <option value="Flexi Cap">Flexi Cap</option>
@@ -1100,9 +1105,10 @@ const WealthAdvisor = () => {
             <select
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              className="px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white text-xs font-semibold focus:outline-none"
+              aria-label="Filter by risk"
+              className="field-input md:w-40 bg-surface"
             >
-              <option value="All Risk Levels">All Risk Levels</option>
+              <option value="All Risk Levels">All risk levels</option>
               <option value="Very High">Very High</option>
               <option value="High">High</option>
               <option value="Moderate">Moderate</option>
@@ -1111,66 +1117,70 @@ const WealthAdvisor = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white text-xs font-semibold focus:outline-none"
+              aria-label="Sort funds"
+              className="field-input md:w-44 bg-surface"
             >
-              <option value="cagr">Sort by 3Y CAGR Return</option>
+              <option value="cagr">Sort by 3Y CAGR</option>
               <option value="nav">Sort by NAV</option>
-              <option value="minSip">Sort by Min SIP</option>
+              <option value="minSip">Sort by min SIP</option>
             </select>
           </div>
 
-          {/* Mutual Fund Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredFunds.map((fund) => (
               <div
                 key={fund._id || fund.name}
-                className="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between space-y-4"
+                className="p-5 rounded-2xl bg-surface border border-hairline flex flex-col justify-between space-y-4 shadow-surface-light dark:shadow-none"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                      {fund.category}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-semibold cursor-pointer hover:text-slate-300">+ Compare</span>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-white leading-snug">{fund.name}</h3>
-                  <p className="text-[11px] text-slate-400 mt-1">{fund.amc}</p>
+                <div className="space-y-1.5">
+                  <span className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-mono font-medium ${categoryChip(fund.category)}`}>
+                    {fund.category}
+                  </span>
+                  <h3 className="text-[14px] font-medium text-ink leading-snug">{fund.name}</h3>
+                  <p className="text-[12px] text-ink-secondary">{fund.amc}</p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 grid grid-cols-3 gap-2 text-center">
+                <div className="p-3.5 rounded-xl bg-canvas border border-hairline grid grid-cols-3 gap-2 text-center">
                   <div>
-                    <span className="text-[9px] font-bold text-slate-500 uppercase">NAV</span>
-                    <p className="text-xs font-bold text-white mt-0.5">₹{fund.nav}</p>
+                    <span className="text-[11px] text-ink-muted">NAV</span>
+                    <p className="text-[13px] font-mono font-medium text-ink mt-0.5 tabular-nums">
+                      ₹{fund.nav}
+                    </p>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-slate-500 uppercase">3Y CAGR</span>
-                    <p className="text-xs font-bold text-emerald-400 mt-0.5">+{fund.cagr3Y}%</p>
+                    <span className="text-[11px] text-ink-muted">3Y CAGR</span>
+                    <p className="text-[13px] font-mono font-medium text-positive mt-0.5 tabular-nums">
+                      +{fund.cagr3Y}%
+                    </p>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold text-slate-500 uppercase">EXPENSE</span>
-                    <p className="text-xs font-bold text-white mt-0.5">{fund.expenseRatio}%</p>
+                    <span className="text-[11px] text-ink-muted">Expense</span>
+                    <p className="text-[13px] font-mono font-medium text-ink mt-0.5 tabular-nums">
+                      {fund.expenseRatio}%
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
-                  <span>Risk: <strong className="text-white">{fund.riskLevel}</strong></span>
-                  <span>Min SIP: <strong className="text-white">₹{fund.minSip}</strong></span>
+                <div className="flex items-center justify-between text-[12px] text-ink-secondary">
+                  <span>Risk: {fund.riskLevel}</span>
+                  <span className="font-mono tabular-nums">Min ₹{fund.minSip}</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
+                    type="button"
                     onClick={() => setDetailFund(fund)}
-                    className="py-2.5 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition-colors"
+                    className="btn-secondary h-9"
                   >
                     Details
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setSelectedFund(fund);
                       setInvestAmount(fund.minSip);
                     }}
-                    className="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md transition-colors"
+                    className="btn-primary h-9"
                   >
                     Start SIP
                   </button>
@@ -1181,392 +1191,206 @@ const WealthAdvisor = () => {
         </div>
       )}
 
-      {/* TAB 4: RECOMMENDATIONS (AI Prompt Analysis) */}
+      {/* TAB: RECOMMENDATIONS */}
       {activeTab === 'recommendations' && (
-        <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-2">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-blue-400" />
-              Tailored AI Investment Strategies
-            </h3>
-            <p className="text-xs text-slate-400">
-              Personalized asset allocation calculated from your enterprise profit margins and previous user prompts.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {aiRecommendations.map((rec, index) => (
-              <div key={index} className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-                <div className="flex justify-between items-start">
-                  <h4 className="text-sm font-bold text-white">{rec.strategy}</h4>
-                  <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    Target: ₹{rec.targetAmount?.toLocaleString('en-IN')}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">{rec.rationale}</p>
-                <div className="space-y-2 pt-2 border-t border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase">Recommended Fund Matches</span>
-                  {rec.recommendedFunds?.map((fund, fIdx) => (
-                    <div key={fund._id || fIdx} className="flex justify-between items-center p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-                      <div>
-                        <p className="font-bold text-white">{fund.name}</p>
-                        <p className="text-[10px] text-slate-400">{fund.category} • 3Y CAGR: +{fund.cagr3Y}%</p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedFund(fund);
-                          setInvestAmount(fund.minSip);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold"
-                      >
-                        Invest Now
-                      </button>
-                    </div>
-                  ))}
-                </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {aiRecommendations.map((rec, index) => (
+            <div
+              key={index}
+              className="p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none"
+            >
+              <div className="flex justify-between items-start gap-3">
+                <h4 className="text-[15px] font-medium text-ink">{rec.strategy}</h4>
+                <span className="text-[12px] font-mono text-ink-secondary tabular-nums shrink-0">
+                  Target ₹{rec.targetAmount?.toLocaleString('en-IN')}
+                </span>
               </div>
-            ))}
-          </div>
+              <p className="text-[13px] text-ink-secondary leading-relaxed">{rec.rationale}</p>
+              <div className="space-y-2 pt-3 border-t border-hairline">
+                <p className="text-[12px] text-ink-muted">Matched funds</p>
+                {rec.recommendedFunds?.map((fund, fIdx) => (
+                  <div
+                    key={fund._id || fIdx}
+                    className="flex justify-between items-center p-3 rounded-xl bg-canvas border border-hairline gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-ink truncate">{fund.name}</p>
+                      <p className="text-[12px] font-mono text-ink-muted">
+                        {fund.category} · +{fund.cagr3Y}% 3Y CAGR
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedFund(fund);
+                        setInvestAmount(fund.minSip);
+                      }}
+                      className="btn-secondary h-8 px-3 text-[12px] shrink-0"
+                    >
+                      Invest
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* TAB 5: FINANCIAL GOALS */}
+      {/* TAB: GOALS */}
       {activeTab === 'goals' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Target: ₹25,00,000 by 2029
-              </span>
-              <h3 className="text-base font-bold text-white">Factory Expansion Fund</h3>
-              <p className="text-xs text-slate-400">Monthly SIP needed: ₹32,500 @ 15% p.a. expected CAGR.</p>
-              <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-                <div className="bg-emerald-500 h-full w-[20%]" />
-              </div>
-            </div>
-            <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                Target: ₹10,00,000 by 2027
-              </span>
-              <h3 className="text-base font-bold text-white">CNC Machinery Upgrade</h3>
-              <p className="text-xs text-slate-400">Monthly SIP needed: ₹22,000 @ 12% p.a. expected CAGR.</p>
-              <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-                <div className="bg-blue-500 h-full w-[45%]" />
-              </div>
-            </div>
-            <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Target: ₹5,00,000 Emergency Reserve
-              </span>
-              <h3 className="text-base font-bold text-white">Emergency Supplier Shield</h3>
-              <p className="text-xs text-slate-400">Parked in Axis Liquid Fund for instant T+1 redemption.</p>
-              <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full w-[80%]" />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 6: SIP CALCULATOR (Matches Image #1 Exactly) */}
-      {activeTab === 'sip' && (
-        <div className="space-y-6">
-          <div className="flex gap-2 p-1.5 bg-slate-900 rounded-2xl border border-slate-800 w-fit">
-            <button
-              onClick={() => setCalcMode('sip')}
-              className={`px-5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                calcMode === 'sip' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-              }`}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              target: '₹25,00,000 by 2029',
+              title: 'Factory expansion fund',
+              detail: 'Monthly SIP ₹32,500 at 15% expected CAGR',
+              progress: 20,
+            },
+            {
+              target: '₹10,00,000 by 2027',
+              title: 'CNC machinery upgrade',
+              detail: 'Monthly SIP ₹22,000 at 12% expected CAGR',
+              progress: 45,
+            },
+            {
+              target: '₹5,00,000 reserve',
+              title: 'Emergency supplier buffer',
+              detail: 'Parked in Axis Liquid Fund with T+1 liquidity',
+              progress: 80,
+            },
+          ].map((goal) => (
+            <div
+              key={goal.title}
+              className="p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none"
             >
-              SIP Calculator (Step-Up)
-            </button>
-            <button
-              onClick={() => setCalcMode('lumpsum')}
-              className={`px-5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                calcMode === 'lumpsum' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Lump Sum Growth Calculator
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-6">
-              <div className="flex items-center gap-2 border-b border-slate-800 pb-4">
-                <Calculator className="h-5 w-5 text-blue-400" />
-                <h3 className="font-bold text-white text-base">SIP Parameters</h3>
-              </div>
-
-              {calcMode === 'sip' ? (
-                <>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-slate-400">Monthly SIP Amount</span>
-                      <span className="text-blue-400 font-bold">₹{monthlySip.toLocaleString('en-IN')}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="500"
-                      max="100000"
-                      step="500"
-                      value={monthlySip}
-                      onChange={(e) => setMonthlySip(Number(e.target.value))}
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-slate-400">Annual Step-Up Rate (%)</span>
-                      <span className="text-blue-400 font-bold">{stepUpRate}% per year</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="25"
-                      step="1"
-                      value={stepUpRate}
-                      onChange={(e) => setStepUpRate(Number(e.target.value))}
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-400">One-Time Lumpsum Amount</span>
-                    <span className="text-blue-400 font-bold">₹{lumpSumAmount.toLocaleString('en-IN')}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5000"
-                    max="1000000"
-                    step="5000"
-                    value={lumpSumAmount}
-                    onChange={(e) => setLumpSumAmount(Number(e.target.value))}
-                    className="w-full accent-blue-600 cursor-pointer"
+              <p className="text-[12px] font-mono text-ink-muted">{goal.target}</p>
+              <h3 className="text-[16px] font-medium text-ink">{goal.title}</h3>
+              <p className="text-[13px] text-ink-secondary">{goal.detail}</p>
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[12px] font-mono text-ink-muted">
+                  <span>Progress</span>
+                  <span>{goal.progress}%</span>
+                </div>
+                <div className="w-full bg-raised h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-accent h-full rounded-full"
+                    style={{ width: `${goal.progress}%` }}
                   />
                 </div>
-              )}
-
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Expected Return Rate (% p.a.)</span>
-                  <span className="text-emerald-400 font-bold">{expectedReturn}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="1"
-                  max="30"
-                  step="0.5"
-                  value={expectedReturn}
-                  onChange={(e) => setExpectedReturn(Number(e.target.value))}
-                  className="w-full accent-emerald-500 cursor-pointer"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Investment Duration (Years)</span>
-                  <span className="text-purple-400 font-bold">{durationYears} Years</span>
-                </div>
-                <input
-                  type="range"
-                  min="1"
-                  max="30"
-                  step="1"
-                  value={durationYears}
-                  onChange={(e) => setDurationYears(Number(e.target.value))}
-                  className="w-full accent-purple-500 cursor-pointer"
-                />
-              </div>
-
-              <div className="space-y-2 pt-2">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">SCENARIO BENCHMARKS</span>
-                <div className="grid grid-cols-4 gap-2 text-xs font-semibold">
-                  <button
-                    onClick={() => setExpectedReturn(8)}
-                    className={`py-2 rounded-xl border transition-all ${
-                      expectedReturn === 8 ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    8% (Debt)
-                  </button>
-                  <button
-                    onClick={() => setExpectedReturn(10)}
-                    className={`py-2 rounded-xl border transition-all ${
-                      expectedReturn === 10 ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    10%
-                  </button>
-                  <button
-                    onClick={() => setExpectedReturn(12)}
-                    className={`py-2 rounded-xl border transition-all ${
-                      expectedReturn === 12 ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    12% (Equity)
-                  </button>
-                  <button
-                    onClick={() => setExpectedReturn(15)}
-                    className={`py-2 rounded-xl border transition-all ${
-                      expectedReturn === 15 ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    15%
-                  </button>
-                </div>
               </div>
             </div>
-
-            <div className="lg:col-span-7 space-y-6">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-1">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">TOTAL AMOUNT INVESTED</span>
-                  <p className="text-lg font-extrabold text-white">₹{sipResults.totalInvested.toLocaleString('en-IN')}</p>
-                </div>
-                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-1">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">ESTIMATED GAINS</span>
-                  <p className="text-lg font-extrabold text-emerald-400">+₹{sipResults.estimatedGains.toLocaleString('en-IN')}</p>
-                </div>
-                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-1">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">PROJECTED CORPUS VALUE</span>
-                  <p className="text-lg font-extrabold text-blue-400">₹{sipResults.corpusValue.toLocaleString('en-IN')}</p>
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-                <h3 className="text-sm font-bold text-white">Wealth Growth Trajectory Over Time</h3>
-                <div className="h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={sipResults.trajectory}>
-                      <defs>
-                        <linearGradient id="colorCorpus" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                        </linearGradient>
-                        <linearGradient id="colorInvested" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#2563eb" stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
-                      <XAxis dataKey="year" tickLine={false} axisLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                      <YAxis
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{ fill: '#94a3b8', fontSize: 11 }}
-                        tickFormatter={(val) => `₹${(val / 100000).toFixed(1)}L`}
-                      />
-                      <Tooltip
-                        contentStyle={{ background: '#090d16', borderColor: '#1f2937', borderRadius: '12px', color: '#fff', fontSize: '11px' }}
-                        formatter={(val) => [`₹${val.toLocaleString('en-IN')}`, '']}
-                      />
-                      <Area type="monotone" dataKey="Corpus" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorCorpus)" />
-                      <Area type="monotone" dataKey="Invested" stroke="#2563eb" strokeWidth={2} fillOpacity={1} fill="url(#colorInvested)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[10px] text-slate-500 text-center">
-                  Note: Calculations are based on illustrative compounded return rates. Mutual fund investments are subject to market risks.
-                </p>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       )}
 
-      {/* TAB 7: MY PORTFOLIO (Matches Image #3 Exactly) */}
+      {/* TAB: PORTFOLIO */}
       {activeTab === 'portfolio' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">TOTAL AMOUNT INVESTED</span>
-              <p className="text-2xl font-extrabold text-white">₹{portfolio.totalInvested?.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">CURRENT PORTFOLIO VALUE</span>
-              <p className="text-2xl font-extrabold text-blue-400">₹{portfolio.currentValue?.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">TOTAL GAIN / LOSS</span>
-              <p className="text-2xl font-extrabold text-emerald-400">
-                +₹{portfolio.totalGainLoss?.toLocaleString('en-IN')} <span className="text-xs text-emerald-500 font-semibold">+0%</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+              <p className="text-[12px] text-ink-secondary">Invested</p>
+              <p className="text-[24px] font-medium font-mono text-ink tabular-nums">
+                ₹{portfolio.totalInvested?.toLocaleString('en-IN')}
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">PORTFOLIO XIRR RETURN</span>
-              <p className="text-2xl font-extrabold text-blue-400">{portfolio.xirr}%</p>
+            <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+              <p className="text-[12px] text-ink-secondary">Current value</p>
+              <p className="text-[24px] font-medium font-mono text-ink tabular-nums">
+                ₹{portfolio.currentValue?.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+              <p className="text-[12px] text-ink-secondary">Gain / loss</p>
+              <p className="text-[24px] font-medium font-mono text-positive tabular-nums">
+                +₹{portfolio.totalGainLoss?.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-surface border border-hairline space-y-1.5 shadow-surface-light dark:shadow-none">
+              <p className="text-[12px] text-ink-secondary">Portfolio XIRR</p>
+              <p className="text-[24px] font-medium font-mono text-accent tabular-nums">
+                {portfolio.xirr}%
+              </p>
             </div>
           </div>
 
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-white font-bold text-sm">
-                <Sparkles className="h-4 w-4 text-blue-400" />
-                <span>Portfolio Health AI Audit</span>
+          {portfolio.healthWarning && (
+            <div className="p-4 rounded-xl bg-surface border border-hairline flex items-start gap-3">
+              <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="space-y-0.5">
+                <p className="text-[13px] font-medium text-ink">
+                  Portfolio health score: {portfolio.healthScore}/100
+                </p>
+                <p className="text-[13px] text-ink-secondary">{portfolio.healthWarning}</p>
               </div>
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Health Score: {portfolio.healthScore}/100 (Needs Review)
-              </span>
             </div>
-
-            {portfolio.healthWarning && (
-              <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="text-xs font-bold text-amber-400">Over-Concentration Risk (Flexi Cap)</p>
-                  <p className="text-[11px] text-slate-300 leading-normal">{portfolio.healthWarning}</p>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+            <div className="lg:col-span-8 p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none">
               <div className="flex justify-between items-center">
-                <h3 className="font-bold text-white text-base">Active Fund Holdings</h3>
-                <span className="text-xs text-slate-400">{portfolio.holdings?.length || 0} Schemes</span>
+                <h3 className="text-[15px] font-medium text-ink">Active holdings</h3>
+                <span className="text-[12px] font-mono text-ink-muted">
+                  {portfolio.holdings?.length || 0} schemes
+                </span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-800 text-[10px] uppercase font-bold tracking-wider text-slate-500">
-                      <th className="py-3 px-2">Scheme Name</th>
-                      <th className="py-3 px-2">Avg NAV</th>
-                      <th className="py-3 px-2">Invested</th>
-                      <th className="py-3 px-2">Current Val</th>
-                      <th className="py-3 px-2">Gain %</th>
-                      <th className="py-3 px-2 text-center">Actions</th>
+              <div tabIndex={0} role="region" aria-label="Active holdings table" className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[13px]">
+                  <thead className="border-b border-hairline text-[12px] font-medium text-ink-muted">
+                    <tr>
+                      <th className="py-3 px-2">Scheme</th>
+                      <th className="py-3 px-2 text-right">Avg NAV</th>
+                      <th className="py-3 px-2 text-right">Invested</th>
+                      <th className="py-3 px-2 text-right">Value</th>
+                      <th className="py-3 px-2 text-right">Gain</th>
+                      <th className="py-3 px-2 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-hairline">
                     {portfolio.holdings?.map((h, hIdx) => (
                       <tr key={h._id || hIdx}>
                         <td className="py-3.5 px-2">
-                          <p className="font-bold text-white">{h.fundName}</p>
-                          <p className="text-[10px] text-slate-400">{h.category} • {h.units} Units</p>
+                          <p className="font-medium text-ink">{h.fundName}</p>
+                          <p className="text-[12px] font-mono text-ink-muted">
+                            {h.category} · {h.units} units
+                          </p>
                         </td>
-                        <td className="py-3.5 px-2 text-slate-300 font-mono">₹{h.avgNav}</td>
-                        <td className="py-3.5 px-2 text-slate-300 font-mono">₹{h.investedAmount?.toLocaleString('en-IN')}</td>
-                        <td className="py-3.5 px-2 font-bold text-blue-400 font-mono">₹{h.currentValue?.toLocaleString('en-IN')}</td>
-                        <td className="py-3.5 px-2 font-bold text-emerald-400">+{h.gainPercentage?.toFixed(2)}%</td>
-                        <td className="py-3.5 px-2 text-center">
-                          <div className="flex items-center justify-center gap-2">
+                        <td className="py-3.5 px-2 text-right font-mono tabular-nums text-ink-secondary">
+                          ₹{h.avgNav}
+                        </td>
+                        <td className="py-3.5 px-2 text-right font-mono tabular-nums text-ink-secondary">
+                          ₹{h.investedAmount?.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3.5 px-2 text-right font-mono font-medium tabular-nums text-ink">
+                          ₹{h.currentValue?.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3.5 px-2 text-right font-mono tabular-nums text-positive">
+                          +{h.gainPercentage?.toFixed(2)}%
+                        </td>
+                        <td className="py-3.5 px-2 text-right">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
+                              type="button"
                               onClick={() => {
-                                const matchedFund = funds.find(f => f._id === h.fundId || f.name === h.fundName);
+                                const matchedFund = funds.find(
+                                  (f) => f._id === h.fundId || f.name === h.fundName
+                                );
                                 setSelectedFund(matchedFund || DEFAULT_FUNDS[2]);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white text-[10px] font-semibold transition-colors"
+                              className="btn-secondary h-7 px-2.5 text-[12px]"
                             >
-                              + Invest
+                              Add
                             </button>
                             <button
-                              onClick={() => redeemMutation.mutate({ fundId: h.fundId?._id || h.fundId || h._id, unitsToRedeem: h.units })}
-                              className="px-2.5 py-1 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white text-[10px] font-semibold transition-colors"
+                              type="button"
+                              onClick={() =>
+                                redeemMutation.mutate({
+                                  fundId: h.fundId?._id || h.fundId || h._id,
+                                  unitsToRedeem: h.units,
+                                })
+                              }
+                              className="h-7 px-2.5 rounded-lg border border-hairline text-[12px] text-negative hover:bg-negative-subtle transition-colors"
                             >
                               Redeem
                             </button>
@@ -1579,13 +1403,17 @@ const WealthAdvisor = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-4 p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 flex flex-col justify-between">
-              <h3 className="font-bold text-white text-base">Asset Allocation</h3>
+            <div className="lg:col-span-4 p-6 rounded-2xl bg-surface border border-hairline space-y-4 flex flex-col justify-between shadow-surface-light dark:shadow-none">
+              <h3 className="text-[15px] font-medium text-ink">Asset allocation</h3>
               <div className="h-56 w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <RePieChart>
                     <Pie
-                      data={portfolio.holdings?.length > 0 ? portfolio.holdings : [{ category: 'Flexi Cap', currentValue: 5000 }]}
+                      data={
+                        portfolio.holdings?.length > 0
+                          ? portfolio.holdings
+                          : [{ category: 'Flexi Cap', currentValue: 5000 }]
+                      }
                       dataKey="currentValue"
                       nameKey="category"
                       cx="50%"
@@ -1594,50 +1422,75 @@ const WealthAdvisor = () => {
                       outerRadius={80}
                       paddingAngle={4}
                     >
-                      {portfolio.holdings?.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      {(portfolio.holdings?.length
+                        ? portfolio.holdings
+                        : [{ category: 'Flexi Cap', currentValue: 5000 }]
+                      ).map((_, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={pieColors[index % pieColors.length]}
+                        />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#090d16', borderColor: '#1f2937', borderRadius: '8px', color: '#fff', fontSize: '11px' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: theme === 'dark' ? '#19191b' : '#ffffff',
+                        borderColor:
+                          theme === 'dark'
+                            ? 'rgba(237,237,237,0.12)'
+                            : 'rgba(23,23,23,0.12)',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        fontFamily: 'IBM Plex Mono',
+                      }}
+                    />
                   </RePieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="text-[10px] text-slate-500 text-center">
-                Visual breakdown of mutual fund asset category exposure across your enterprise account.
-              </div>
+              <p className="text-[12px] text-ink-muted text-center">
+                Category breakdown across current mutual fund holdings
+              </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 8: TRANSACTIONS */}
+      {/* TAB: TRANSACTIONS */}
       {activeTab === 'transactions' && (
-        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-          <h3 className="font-bold text-white text-base">Investment Transaction History</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-[10px] uppercase font-bold tracking-wider text-slate-500">
+        <div className="bg-surface border border-hairline rounded-2xl p-6 space-y-4 shadow-surface-light dark:shadow-none">
+          <h3 className="text-[15px] font-medium text-ink">Transaction history</h3>
+          <div tabIndex={0} role="region" aria-label="Wealth transactions table" className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[13px]">
+              <thead className="border-b border-hairline text-[12px] font-medium text-ink-muted">
+                <tr>
                   <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Fund Name</th>
+                  <th className="py-3 px-4">Fund</th>
                   <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">NAV</th>
-                  <th className="py-3 px-4">Units</th>
-                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
+                  <th className="py-3 px-4 text-right">NAV</th>
+                  <th className="py-3 px-4 text-right">Units</th>
+                  <th className="py-3 px-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-hairline">
                 {transactions.map((tx, tIdx) => (
                   <tr key={tx._id || tIdx}>
-                    <td className="py-3.5 px-4 text-slate-400">{new Date(tx.createdAt || tx.date).toLocaleDateString()}</td>
-                    <td className="py-3.5 px-4 font-bold text-white">{tx.fundName}</td>
-                    <td className="py-3.5 px-4 font-semibold text-blue-400">{tx.type}</td>
-                    <td className="py-3.5 px-4 font-bold text-white">₹{tx.amount?.toLocaleString('en-IN')}</td>
-                    <td className="py-3.5 px-4 text-slate-300">₹{tx.nav}</td>
-                    <td className="py-3.5 px-4 text-slate-300">{tx.units}</td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <td className="py-3.5 px-4 font-mono text-[12px] text-ink-secondary">
+                      {new Date(tx.createdAt || tx.date).toLocaleDateString('en-IN')}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-ink">{tx.fundName}</td>
+                    <td className="py-3.5 px-4 text-ink-secondary">{tx.type}</td>
+                    <td className="py-3.5 px-4 text-right font-mono font-medium text-ink tabular-nums">
+                      ₹{tx.amount?.toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-ink-secondary tabular-nums">
+                      ₹{tx.nav}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-ink-secondary tabular-nums">
+                      {tx.units}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="inline-flex px-2 py-0.5 rounded-md text-[12px] font-medium bg-positive-subtle text-positive">
                         {tx.status}
                       </span>
                     </td>
@@ -1649,161 +1502,361 @@ const WealthAdvisor = () => {
         </div>
       )}
 
-      {/* TAB 9: WATCHLIST */}
+      {/* TAB: TREASURY GUIDE / LEARN */}
+      {activeTab === 'learn' && (
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-[16px] font-medium text-ink">Treasury case studies</h3>
+              <p className="text-[13px] text-ink-secondary mt-0.5">
+                Compare idle bank cash against liquid funds and equity SIP strategies.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {REAL_TIME_SCENARIOS.map((sc) => {
+                const isActive = activeScenarioId === sc.id;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => setActiveScenarioId(sc.id)}
+                    className={`px-3.5 h-9 rounded-lg text-[13px] whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-raised text-ink font-medium border border-hairline-strong'
+                        : 'bg-surface border border-hairline text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {sc.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(() => {
+              const activeSc =
+                REAL_TIME_SCENARIOS.find((s) => s.id === activeScenarioId) ||
+                REAL_TIME_SCENARIOS[0];
+              const targetFund = DEFAULT_FUNDS[activeSc.fundIndex] || DEFAULT_FUNDS[0];
+
+              return (
+                <div className="p-6 rounded-2xl bg-surface border border-hairline space-y-5 shadow-surface-light dark:shadow-none">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
+                    <div>
+                      <p className="text-[12px] font-mono text-ink-muted">{activeSc.tag}</p>
+                      <h4 className="text-[16px] font-medium text-ink mt-0.5">{activeSc.title}</h4>
+                    </div>
+                    <span className="text-[13px] font-mono font-medium text-positive">
+                      {activeSc.gain}
+                    </span>
+                  </div>
+
+                  <p className="text-[13px] text-ink-secondary leading-relaxed">{activeSc.problem}</p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl bg-canvas border border-hairline border-l-2 border-l-negative space-y-1.5">
+                      <p className="text-[12px] font-medium text-negative">Idle / bank outcome</p>
+                      <p className="text-[13px] text-ink leading-relaxed">{activeSc.outcomeBank}</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-canvas border border-hairline border-l-2 border-l-positive space-y-1.5">
+                      <p className="text-[12px] font-medium text-positive">Fund allocation outcome</p>
+                      <p className="text-[13px] text-ink leading-relaxed">
+                        {activeSc.outcomeInvested}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-hairline">
+                    <p className="text-[13px] text-ink-secondary">{activeSc.takeaway}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedFund(targetFund);
+                        setInvestAmount(targetFund.minSip);
+                      }}
+                      className="btn-primary shrink-0"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={1.5} />
+                      <span>Invest ({targetFund.category})</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none">
+            <div>
+              <h3 className="text-[15px] font-medium text-ink">
+                10-year compounding comparison (₹1,00,000 principal)
+              </h3>
+            </div>
+
+            <div tabIndex={0} role="region" aria-label="Asset compounding comparison" className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead className="border-b border-hairline text-[12px] font-medium text-ink-muted">
+                  <tr>
+                    <th className="py-3 px-4">Asset class</th>
+                    <th className="py-3 px-4 text-right">CAGR</th>
+                    <th className="py-3 px-4 text-right">1 year</th>
+                    <th className="py-3 px-4 text-right">5 years</th>
+                    <th className="py-3 px-4 text-right">10 years</th>
+                    <th className="py-3 px-4">Inflation adjusted</th>
+                    <th className="py-3 px-4">Liquidity</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {ASSET_COMPARISON_MATRIX.map((row) => (
+                    <tr key={row.asset}>
+                      <td className="py-3.5 px-4 font-medium text-ink">{row.asset}</td>
+                      <td className="py-3.5 px-4 text-right font-mono text-ink-secondary tabular-nums">
+                        {row.returnRate}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-ink-secondary tabular-nums">
+                        {row.y1}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-ink-secondary tabular-nums">
+                        {row.y5}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-medium text-ink tabular-nums">
+                        {row.y10}
+                      </td>
+                      <td
+                        className={`py-3.5 px-4 text-[12px] font-mono ${
+                          row.realWorth10Y.includes('Real loss')
+                            ? 'text-negative'
+                            : 'text-positive'
+                        }`}
+                      >
+                        {row.realWorth10Y}
+                      </td>
+                      <td className="py-3.5 px-4 text-ink-secondary">{row.liquidity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-[16px] font-medium text-ink">Reference curriculum</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {MASTERCLASS_MODULES.map((mod) => (
+                <div
+                  key={mod.title}
+                  className="p-6 rounded-2xl bg-surface border border-hairline space-y-4 shadow-surface-light dark:shadow-none"
+                >
+                  <div>
+                    <p className="text-[12px] font-mono text-ink-muted">{mod.level}</p>
+                    <h4 className="text-[15px] font-medium text-ink mt-0.5">{mod.title}</h4>
+                  </div>
+                  <div className="space-y-3 pt-2 border-t border-hairline">
+                    {mod.lessons.map((lesson) => (
+                      <div key={lesson.heading} className="space-y-0.5">
+                        <div className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                          <CheckCircle className="h-3.5 w-3.5 text-positive shrink-0" strokeWidth={1.5} />
+                          <span>{lesson.heading}</span>
+                        </div>
+                        <p className="text-[12px] text-ink-secondary leading-relaxed pl-5">
+                          {lesson.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: WATCHLIST */}
       {activeTab === 'watchlist' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {funds.slice(0, 3).map((f) => (
-            <div key={f._id || f.name} className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-              <div className="flex justify-between items-start">
-                <h4 className="font-bold text-white text-sm">{f.name}</h4>
-                <Bookmark className="h-4 w-4 text-blue-400 fill-blue-400" />
+            <div
+              key={f._id || f.name}
+              className="p-5 rounded-2xl bg-surface border border-hairline space-y-3 shadow-surface-light dark:shadow-none flex flex-col justify-between"
+            >
+              <div className="space-y-1">
+                <div className="flex justify-between items-start gap-2">
+                  <h4 className="font-medium text-ink text-[14px]">{f.name}</h4>
+                  <Bookmark className="h-4 w-4 text-accent shrink-0" strokeWidth={1.5} />
+                </div>
+                <p className="text-[12px] font-mono text-ink-muted">
+                  {f.category} · +{f.cagr3Y}% 3Y CAGR
+                </p>
               </div>
-              <p className="text-xs text-slate-400">{f.category} • 3Y CAGR: +{f.cagr3Y}%</p>
               <button
-                onClick={() => setSelectedFund(f)}
-                className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+                type="button"
+                onClick={() => {
+                  setSelectedFund(f);
+                  setInvestAmount(f.minSip);
+                }}
+                className="btn-primary w-full"
               >
-                Start SIP (Min ₹{f.minSip})
+                Start SIP (min ₹{f.minSip})
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {/* Invest SIP Modal */}
-      {selectedFund && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-6">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-4">
-              <div>
-                <h3 className="font-bold text-white text-base">Start SIP / Invest</h3>
-                <p className="text-xs text-blue-400 font-semibold">{selectedFund.name}</p>
+      {/* Invest Modal */}
+      <Modal
+        open={!!selectedFund}
+        onClose={() => setSelectedFund(null)}
+        title="Start investment"
+        subtitle={selectedFund?.name}
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setSelectedFund(null)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                investMutation.mutate({
+                  fundId: selectedFund._id,
+                  amount: investAmount,
+                  type: investType,
+                })
+              }
+              disabled={investMutation.isPending}
+              className="btn-primary"
+            >
+              {investMutation.isPending ? 'Submitting...' : 'Confirm order'}
+            </button>
+          </>
+        }
+      >
+        {selectedFund && (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[12px] text-ink-secondary mb-1">Order type</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInvestType('SIP')}
+                  className={`h-9 rounded-lg text-[13px] border transition-colors ${
+                    investType === 'SIP'
+                      ? 'bg-raised text-ink border-hairline-strong font-medium'
+                      : 'bg-canvas text-ink-secondary border-hairline'
+                  }`}
+                >
+                  Monthly SIP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvestType('LUMP_SUM')}
+                  className={`h-9 rounded-lg text-[13px] border transition-colors ${
+                    investType === 'LUMP_SUM'
+                      ? 'bg-raised text-ink border-hairline-strong font-medium'
+                      : 'bg-canvas text-ink-secondary border-hairline'
+                  }`}
+                >
+                  Lump sum
+                </button>
               </div>
-              <button onClick={() => setSelectedFund(null)} className="p-1 text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
-              </button>
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Investment Type</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setInvestType('SIP')}
-                    className={`py-2 rounded-xl text-xs font-semibold border ${
-                      investType === 'SIP' ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    Monthly SIP
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInvestType('LUMP_SUM')}
-                    className={`py-2 rounded-xl text-xs font-semibold border ${
-                      investType === 'LUMP_SUM' ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    Lump Sum
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Investment Amount (₹)</label>
-                <input
-                  type="number"
-                  value={investAmount}
-                  onChange={(e) => setInvestAmount(Number(e.target.value))}
-                  min={selectedFund.minSip || 500}
-                  className="w-full text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">Min SIP threshold: ₹{selectedFund.minSip || 500}</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-1 text-xs text-slate-400">
-                <div className="flex justify-between">
-                  <span>Current NAV:</span>
-                  <span className="font-bold text-white">₹{selectedFund.nav || 100}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Estimated Units Allotted:</span>
-                  <span className="font-bold text-blue-400">{(investAmount / (selectedFund.nav || 100)).toFixed(4)}</span>
-                </div>
-              </div>
+            <div>
+              <label className="block text-[12px] text-ink-secondary mb-1">Amount (₹)</label>
+              <input
+                type="number"
+                value={investAmount}
+                onChange={(e) => setInvestAmount(Number(e.target.value))}
+                min={selectedFund.minSip || 500}
+                className="field-input font-mono"
+              />
+              <p className="text-[12px] text-ink-muted mt-1">
+                Minimum SIP: ₹{selectedFund.minSip || 500}
+              </p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setSelectedFund(null)}
-                className="px-4 py-2.5 rounded-xl border border-slate-800 text-xs font-semibold text-slate-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => investMutation.mutate({ fundId: selectedFund._id, amount: investAmount, type: investType })}
-                disabled={investMutation.isPending}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md disabled:opacity-50"
-              >
-                {investMutation.isPending ? 'Processing...' : 'Confirm & Invest'}
-              </button>
+            <div className="p-4 rounded-xl bg-canvas border border-hairline space-y-1.5 text-[13px]">
+              <div className="flex justify-between text-ink-secondary">
+                <span>Current NAV</span>
+                <span className="font-mono text-ink">₹{selectedFund.nav || 100}</span>
+              </div>
+              <div className="flex justify-between text-ink-secondary">
+                <span>Estimated units</span>
+                <span className="font-mono font-medium text-ink tabular-nums">
+                  {(investAmount / (selectedFund.nav || 100)).toFixed(4)}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
-      {/* Detail Modal */}
-      {detailFund && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-6">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-4">
-              <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  {detailFund.category}
-                </span>
-                <h3 className="font-bold text-white text-base mt-1">{detailFund.name}</h3>
-              </div>
-              <button onClick={() => setDetailFund(null)} className="p-1 text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
-              <p>{detailFund.description}</p>
-              <div className="grid grid-cols-2 gap-4 p-4 bg-slate-950 rounded-2xl border border-slate-800">
-                <div>
-                  <span className="text-slate-500">Asset Management Co:</span>
-                  <p className="font-bold text-white">{detailFund.amc}</p>
-                </div>
-                <div>
-                  <span className="text-slate-500">Fund Size (AUM):</span>
-                  <p className="font-bold text-white">₹{detailFund.fundSizeCr?.toLocaleString('en-IN')} Cr</p>
-                </div>
-                <div>
-                  <span className="text-slate-500">3Y CAGR Return:</span>
-                  <p className="font-bold text-emerald-400">+{detailFund.cagr3Y}%</p>
-                </div>
-                <div>
-                  <span className="text-slate-500">Expense Ratio:</span>
-                  <p className="font-bold text-white">{detailFund.expenseRatio}%</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
+      {/* Fund Detail Modal */}
+      <Modal
+        open={!!detailFund}
+        onClose={() => setDetailFund(null)}
+        title={detailFund?.name || 'Fund details'}
+        subtitle={detailFund?.category}
+        maxWidth="max-w-lg"
+        footer={
+          detailFund && (
+            <>
               <button
+                type="button"
+                onClick={() => setDetailFund(null)}
+                className="btn-secondary"
+              >
+                Close
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setSelectedFund(detailFund);
+                  setInvestAmount(detailFund.minSip || 500);
                   setDetailFund(null);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md"
+                className="btn-primary"
               >
-                Start SIP in this Fund
+                Start SIP
               </button>
+            </>
+          )
+        }
+      >
+        {detailFund && (
+          <div className="space-y-4 text-[13px]">
+            <p className="text-ink-secondary leading-relaxed">{detailFund.description}</p>
+            <div className="grid grid-cols-2 gap-4 p-4 bg-canvas rounded-xl border border-hairline">
+              <div>
+                <p className="text-[12px] text-ink-muted">AMC</p>
+                <p className="font-medium text-ink mt-0.5">{detailFund.amc}</p>
+              </div>
+              <div>
+                <p className="text-[12px] text-ink-muted">Fund size</p>
+                <p className="font-mono font-medium text-ink mt-0.5 tabular-nums">
+                  ₹{detailFund.fundSizeCr?.toLocaleString('en-IN')} Cr
+                </p>
+              </div>
+              <div>
+                <p className="text-[12px] text-ink-muted">3Y CAGR</p>
+                <p className="font-mono font-medium text-positive mt-0.5 tabular-nums">
+                  +{detailFund.cagr3Y}%
+                </p>
+              </div>
+              <div>
+                <p className="text-[12px] text-ink-muted">Expense ratio</p>
+                <p className="font-mono font-medium text-ink mt-0.5 tabular-nums">
+                  {detailFund.expenseRatio}%
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

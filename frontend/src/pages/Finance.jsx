@@ -3,17 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import * as demoData from '../services/demoData';
 import { useApp } from '../context/AppContext';
-import {
-  IndianRupee,
-  Plus,
-  ArrowUpRight,
-  ArrowDownRight,
-  Loader2,
-  Sparkles,
-  X,
-  TrendingUp,
-  DollarSign
-} from 'lucide-react';
+import PageHeader from '../components/ui/PageHeader';
+import Modal from '../components/ui/Modal';
+import { IndianRupee, Plus, Loader2, TrendingUp } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -21,13 +13,12 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from 'recharts';
 
 const Finance = () => {
   const queryClient = useQueryClient();
-  const { showToast } = useApp();
+  const { theme, showToast } = useApp();
   const [showAddForm, setShowAddForm] = useState(false);
   const [showAIInsights, setShowAIInsights] = useState(false);
 
@@ -37,7 +28,6 @@ const Finance = () => {
   const [description, setDescription] = useState('');
   const [formMsg, setFormMsg] = useState('');
 
-  // Fetch Unified Transactions
   const { data: txRes, isLoading } = useQuery({
     queryKey: ['transactions'],
     queryFn: async () => {
@@ -47,11 +37,14 @@ const Finance = () => {
     initialData: {
       status: 'success',
       data: demoData.getTransactions(),
-    }
+    },
   });
 
-  // Fetch AI Financial Audits
-  const { data: insightsRes, isLoading: insightsLoading, refetch: fetchInsights } = useQuery({
+  const {
+    data: insightsRes,
+    isLoading: insightsLoading,
+    refetch: fetchInsights,
+  } = useQuery({
     queryKey: ['financeInsights'],
     queryFn: async () => {
       const res = await api.get('/finance/insights');
@@ -61,10 +54,9 @@ const Finance = () => {
     initialData: {
       status: 'success',
       data: demoData.financeInsights,
-    }
+    },
   });
 
-  // Fetch charts data for graphing
   const { data: chartRes } = useQuery({
     queryKey: ['dashboardCharts'],
     queryFn: async () => {
@@ -74,22 +66,19 @@ const Finance = () => {
     initialData: {
       status: 'success',
       data: demoData.dashboardCharts,
-    }
+    },
   });
 
-  const transactions = Array.isArray(txRes) ? txRes : (txRes?.data || []);
-  const chartData = Array.isArray(chartRes) ? chartRes : (chartRes?.data || []);
+  const transactions = Array.isArray(txRes) ? txRes : txRes?.data || [];
+  const chartData = Array.isArray(chartRes) ? chartRes : chartRes?.data || [];
 
-  // Log Expense Mutation
   const createMutation = useMutation({
-    mutationFn: async (expData) => {
-      return await api.post('/finance/expenses', expData);
-    },
+    mutationFn: async (expData) => api.post('/finance/expenses', expData),
     onSuccess: () => {
       queryClient.invalidateQueries(['transactions']);
       queryClient.invalidateQueries(['dashboardStats']);
       queryClient.invalidateQueries(['dashboardCharts']);
-      showToast('Expense logged in ledger successfully!', 'success');
+      showToast('Expense logged in ledger', 'success');
       setShowAddForm(false);
       setAmount('');
       setCategory('Others');
@@ -101,241 +90,139 @@ const Finance = () => {
       const errMsg = err.response?.data?.message || 'Failed to log expense.';
       setFormMsg(errMsg);
       showToast(errMsg, 'error');
-    }
+    },
   });
 
-  const handleAddExpense = (e) => {
-    e.preventDefault();
-    createMutation.mutate({
-      amount,
-      category,
-      date,
-      description,
-    });
-  };
+  const totalIncomes = transactions
+    .filter((t) => t.type === 'Income')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const totalExpenses = transactions
+    .filter((t) => t.type === 'Expense')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const netProfit = totalIncomes - totalExpenses;
 
-  const triggerInsights = () => {
-    setShowAIInsights(true);
-    fetchInsights();
-  };
+  const chartAccent = theme === 'dark' ? '#e07a38' : '#b85314';
+  const chartInfo = theme === 'dark' ? '#5b8def' : '#2563eb';
+  const gridStroke = theme === 'dark' ? 'rgba(237,237,237,0.08)' : 'rgba(23,23,23,0.08)';
+  const tickColor = theme === 'dark' ? '#85858b' : '#737373';
 
-  // Compute total Income and Expenses logged
-  const totalIncomes = transactions.filter(t => t.type === 'Income').reduce((sum, t) => sum + t.amount, 0);
-  const totalExpenses = transactions.filter(t => t.type === 'Expense').reduce((sum, t) => sum + t.amount, 0);
+  const insightsList = Array.isArray(insightsRes?.data) ? insightsRes.data : null;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold">Finance Ledger & Cash Flow</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Track and categorize company expenditures, audit incoming receipts, and review profit margins.</p>
+      <PageHeader
+        title="Finance ledger"
+        meta={`${transactions.length} entries`}
+        description="Track sales receipts, categorize operational expenses, and review monthly margins."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAIInsights(true);
+                fetchInsights();
+              }}
+              className="btn-secondary"
+            >
+              <TrendingUp className="h-4 w-4" strokeWidth={1.5} />
+              <span>Cash flow audit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddForm(true)}
+              className="btn-accent"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+              <span>Log expense</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* Uniform KPI row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-surface border border-hairline border-t-2 border-t-positive rounded-2xl p-5 shadow-surface-light dark:shadow-none space-y-2">
+          <p className="text-[13px] text-ink-secondary">Sales income</p>
+          <p className="text-[28px] font-medium leading-none tracking-[-0.02em] text-positive tabular-nums">
+            ₹{totalIncomes.toLocaleString('en-IN')}
+          </p>
+          <p className="text-[12px] text-ink-muted">Settled invoices</p>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={triggerInsights}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold text-xs transition-colors hover:bg-indigo-500/15"
+
+        <div className="bg-surface border border-hairline border-t-2 border-t-negative rounded-2xl p-5 shadow-surface-light dark:shadow-none space-y-2">
+          <p className="text-[13px] text-ink-secondary">Operating expense</p>
+          <p className="text-[28px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums">
+            ₹{totalExpenses.toLocaleString('en-IN')}
+          </p>
+          <p className="text-[12px] text-ink-muted">Payroll, rent, inventory & utilities</p>
+        </div>
+
+        <div className="bg-surface border border-hairline border-t-2 border-t-accent rounded-2xl p-5 shadow-surface-light dark:shadow-none space-y-2">
+          <p className="text-[13px] text-ink-secondary">Net operating ledger</p>
+          <p
+            className={`text-[28px] font-medium leading-none tracking-[-0.02em] tabular-nums ${
+              netProfit >= 0 ? 'text-accent' : 'text-negative'
+            }`}
           >
-            <Sparkles className="h-4 w-4" /> AI Cash Flow Audit
-          </button>
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md transition-colors"
-          >
-            <Plus className="h-4 w-4" /> Log Expense
-          </button>
+            ₹{netProfit.toLocaleString('en-IN')}
+          </p>
+          <p className="text-[12px] text-ink-muted">
+            {totalIncomes > 0
+              ? `${Math.round((netProfit / totalIncomes) * 100)}% net margin`
+              : 'No revenue logged'}
+          </p>
         </div>
       </div>
 
-      {/* KPI summaries */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex justify-between items-center shadow-sm">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Sales Income</span>
-            <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">₹{totalIncomes.toLocaleString('en-IN')}</p>
-          </div>
-          <div className="h-10 w-10 bg-emerald-500/10 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
-            <ArrowUpRight className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex justify-between items-center shadow-sm">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Operational Expense</span>
-            <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400">₹{totalExpenses.toLocaleString('en-IN')}</p>
-          </div>
-          <div className="h-10 w-10 bg-rose-500/10 text-rose-600 rounded-xl flex items-center justify-center shrink-0">
-            <ArrowDownRight className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex justify-between items-center shadow-sm">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Net Profit Ledger</span>
-            <p className={`text-2xl font-extrabold ${(totalIncomes - totalExpenses) >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-500'}`}>
-              ₹{(totalIncomes - totalExpenses).toLocaleString('en-IN')}
-            </p>
-          </div>
-          <div className="h-10 w-10 bg-blue-500/10 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
-            <IndianRupee className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* AI Financial insights modal */}
-      {showAIInsights && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] shadow-2xl">
-            <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-r from-indigo-900/50 to-indigo-950/50 text-white">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-400" />
-                <h3 className="font-bold text-lg">AI Financial Audit & Forecast</h3>
-              </div>
-              <button onClick={() => setShowAIInsights(false)} className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto text-slate-300 space-y-4 text-sm leading-relaxed max-w-none prose dark:prose-invert">
-              {insightsLoading ? (
-                <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
-                  <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-                  <p className="text-xs font-semibold">Running cash flow auditor...</p>
-                </div>
-              ) : (
-                <div className="whitespace-pre-line">
-                  {insightsRes?.data || 'No transaction records found to compile report. Generate invoices and log expenses.'}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Log Expense Modal */}
-      {showAddForm && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleAddExpense} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-              <h3 className="font-bold text-base">Record Business Expense</h3>
-              <button type="button" onClick={() => setShowAddForm(false)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {formMsg && (
-              <div className="mx-6 mt-4 p-3 bg-red-500/10 border border-red-500/20 text-red-600 rounded-xl text-xs font-semibold">
-                {formMsg}
-              </div>
-            )}
-
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Expense Amount (₹)</label>
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  required
-                  min="0"
-                  className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:ring-1 focus:ring-blue-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Expense Category</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:outline-none"
-                >
-                  <option value="Inventory">Inventory Purchase</option>
-                  <option value="Payroll">Payroll / Wages</option>
-                  <option value="Rent">Office Rent</option>
-                  <option value="Utilities">Utilities (Power, Net)</option>
-                  <option value="Marketing">Marketing / Sales</option>
-                  <option value="Taxes">Taxes filed</option>
-                  <option value="Others">Others</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Payment Date</label>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                  className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:ring-1 focus:ring-blue-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Description</label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                  rows="3"
-                  placeholder="E.g. Monthly cloud server subscription"
-                  className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 focus:ring-1 focus:ring-blue-500 outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={createMutation.isPending}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md transition-colors disabled:opacity-50"
-              >
-                {createMutation.isPending ? 'Logging...' : 'Log Expense'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Main Body: Graph + Transactions list */}
+      {/* Ledger + Margin chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Transaction History Column */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col h-[65vh]">
-          <h3 className="text-base font-bold mb-4">Unified Ledger Statements</h3>
+        <div className="lg:col-span-2 bg-surface border border-hairline rounded-2xl p-6 shadow-surface-light dark:shadow-none flex flex-col max-h-[65vh]">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-[15px] font-medium text-ink">Unified ledger</h3>
+            <span className="text-[12px] font-mono text-ink-muted">Chronological</span>
+          </div>
 
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center flex-1 text-slate-400">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-              <p className="text-xs font-medium mt-2">Loading statements...</p>
+            <div className="flex flex-col items-center justify-center flex-1 py-16 text-ink-muted gap-2">
+              <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} />
+              <p className="text-[13px]">Loading ledger...</p>
             </div>
           ) : transactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center flex-1 text-center">
-              <IndianRupee className="h-10 w-10 text-slate-300 dark:text-slate-700 mb-2" />
-              <h4 className="font-semibold text-slate-650 text-xs">No transactions documented</h4>
-              <p className="text-[10px] text-slate-450 mt-0.5">Unified reports will construct as invoices get paid and expenses get logged.</p>
+            <div className="flex flex-col items-center justify-center flex-1 py-16 text-center space-y-2">
+              <IndianRupee className="h-8 w-8 text-ink-muted" strokeWidth={1.5} />
+              <p className="text-[14px] font-medium text-ink">No entries recorded</p>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-850 pr-2">
+            <div className="flex-1 overflow-y-auto divide-y divide-hairline pr-1">
               {transactions.map((tx) => (
-                <div key={tx._id} className="py-3.5 flex justify-between items-center gap-4 hover:bg-slate-50/20 dark:hover:bg-slate-900/10 px-2 rounded-xl transition-colors">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wider uppercase ${
-                        tx.type === 'Income'
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                      }`}>
+                <div
+                  key={tx._id}
+                  className="py-3.5 flex justify-between items-start gap-4"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 text-[12px]">
+                      <span
+                        className={`font-medium ${
+                          tx.type === 'Income' ? 'text-positive' : 'text-ink-secondary'
+                        }`}
+                      >
                         {tx.type}
                       </span>
-                      <span className="text-[10px] text-slate-400">{new Date(tx.date).toLocaleDateString()}</span>
+                      <span className="text-ink-muted">·</span>
+                      <span className="text-ink-muted">{tx.category}</span>
+                      <span className="text-ink-muted">·</span>
+                      <span className="font-mono text-ink-muted">
+                        {new Date(tx.date).toLocaleDateString('en-IN')}
+                      </span>
                     </div>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 truncate">{tx.description}</p>
-                    <p className="text-[10px] text-slate-450">Category: {tx.category}</p>
+                    <p className="text-[13px] text-ink truncate">{tx.description}</p>
                   </div>
-                  <div className={`font-bold text-sm shrink-0 ${tx.type === 'Income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                    {tx.type === 'Income' ? '+' : '-'} ₹{tx.amount.toLocaleString('en-IN')}
+                  <div
+                    className={`font-mono font-medium text-[13px] tabular-nums shrink-0 ${
+                      tx.type === 'Income' ? 'text-positive' : 'text-ink'
+                    }`}
+                  >
+                    {tx.type === 'Income' ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN')}
                   </div>
                 </div>
               ))}
@@ -343,27 +230,183 @@ const Finance = () => {
           )}
         </div>
 
-        {/* Cash Flow Distribution Chart */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-200 mb-6">Cash Flow Margin</h3>
-          <div className="h-60 w-full flex-1">
+        <div className="bg-surface border border-hairline rounded-2xl p-6 shadow-surface-light dark:shadow-none flex flex-col justify-between">
+          <div>
+            <h3 className="text-[15px] font-medium text-ink">Monthly comparison</h3>
+            <p className="text-[12px] text-ink-muted mt-0.5 mb-6">
+              Collections vs operating spend
+            </p>
+          </div>
+          <div className="h-64 w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-                <Tooltip contentStyle={{ background: '#111827', borderColor: '#1f2937', color: '#fff' }} />
-                <Legend iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Revenue" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Expenses" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: tickColor, fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  width={48}
+                  tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                  tick={{ fill: tickColor, fontSize: 11, fontFamily: 'IBM Plex Mono' }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: theme === 'dark' ? '#19191b' : '#ffffff',
+                    borderColor: theme === 'dark' ? 'rgba(237,237,237,0.12)' : 'rgba(23,23,23,0.12)',
+                    borderRadius: '10px',
+                    fontSize: '12px',
+                    fontFamily: 'IBM Plex Mono',
+                  }}
+                  formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, '']}
+                />
+                <Bar dataKey="Revenue" fill={chartAccent} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Expenses" fill={chartInfo} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="text-[10px] text-slate-450 text-center leading-normal mt-4">
-            Aggregated statement of cash margin distribution. Run the AI financial auditor tool to generate cost reduction audits.
+          <div className="flex items-center justify-between pt-4 mt-4 border-t border-hairline text-[12px] text-ink-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-accent shrink-0" />
+              Revenue
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-info shrink-0" />
+              Expenses
+            </span>
           </div>
         </div>
       </div>
+
+      {/* Audit Modal */}
+      <Modal
+        open={showAIInsights}
+        onClose={() => setShowAIInsights(false)}
+        title="Cash flow audit"
+        maxWidth="max-w-2xl"
+      >
+        {insightsLoading ? (
+          <div className="flex items-center justify-center py-12 gap-3 text-ink-muted text-[13px]">
+            <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} />
+            <span>Running cash flow audit...</span>
+          </div>
+        ) : insightsList ? (
+          <div className="space-y-3">
+            {insightsList.map((item) => (
+              <div
+                key={item.id}
+                className="p-4 rounded-xl bg-canvas border border-hairline space-y-1.5"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[13px] font-medium text-ink">{item.title}</p>
+                  <span className="text-[12px] font-mono text-ink-muted tabular-nums">
+                    Score {item.score}/100
+                  </span>
+                </div>
+                <p className="text-[13px] text-ink-secondary leading-relaxed">{item.message}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="whitespace-pre-line text-[13px] text-ink-secondary leading-relaxed">
+            {insightsRes?.data || 'No audit notes available.'}
+          </div>
+        )}
+      </Modal>
+
+      {/* Log Expense Modal */}
+      <Modal
+        open={showAddForm}
+        onClose={() => setShowAddForm(false)}
+        title="Record business expense"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-expense-form"
+              disabled={createMutation.isPending}
+              className="btn-primary"
+            >
+              {createMutation.isPending ? 'Saving...' : 'Log expense'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="add-expense-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            createMutation.mutate({ amount, category, date, description });
+          }}
+          className="space-y-4"
+        >
+          {formMsg && (
+            <div className="p-3 rounded-lg bg-negative-subtle text-negative text-[13px]">
+              {formMsg}
+            </div>
+          )}
+          <div>
+            <label className="block text-[12px] text-ink-secondary mb-1">Amount (₹)</label>
+            <input
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              min="0"
+              className="field-input font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] text-ink-secondary mb-1">Category</label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="field-input"
+            >
+              <option value="Inventory">Inventory purchase</option>
+              <option value="Payroll">Payroll and wages</option>
+              <option value="Rent">Office or unit rent</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Taxes">Taxes</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[12px] text-ink-secondary mb-1">Payment date</label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+              className="field-input"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] text-ink-secondary mb-1">Description</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              rows="3"
+              placeholder="Monthly cloud ERP subscription"
+              className="field-textarea"
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
